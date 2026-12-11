@@ -4,6 +4,13 @@ A statically-typed, pure-by-default programming language with explicit effects,
 whole-program compilation, and native/WASM backends. Performance is measured
 publicly in `bench/RESULTS.md`.
 
+> **Note on the GitHub language stats:** this repository contains the o3
+> *compiler*, which is implemented in Rust (`cargo build --release` produces
+> the `o3` binary — GitHub's ~97% Rust bar reflects that implementation).
+> The o3 language itself — standard library, examples, and demo programs —
+> lives in `std/`, `examples/`, and `demo/`. This is the same arrangement as
+> the Go repository (compiler written in Go) or rustc (written in Rust).
+
 o3 is a statically-typed, pure-by-default language with inferred types, explicit
 effects (`!{io}`, `!{rand}`, â€¦), no null, no exceptions, no garbage collector â€”
 and whole-program compilation with automatic parallelization, SIMD
