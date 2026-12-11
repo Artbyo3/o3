@@ -32,7 +32,7 @@ terse, this suite pins the following (front-end lane: build to this,
 or change the tests deliberately):
 
 - No semicolons; `//` comments; `///` doc comments.
-- `fn name(a: Int) -> Ret !{io, rand} { ... }` â€” optional `-> Ret`,
+- `fn name(a: Int) -> Ret !{io, rand} { ... }` — optional `-> Ret`,
   then optional effects. `main` that prints needs `!{io}`.
 - `let` / `var`, optional `: Type`; assignment `x = expr` (var only).
 - Record types: `type Character { name: Text  health: Int }`

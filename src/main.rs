@@ -18,7 +18,7 @@ fn main() {
 }
 
 fn usage() -> &'static str {
-    "o3 â€” a statically typed, pure-by-default programming language\n\nUSAGE:\n  o3 run <file.o3> [--backend interp|vm]   run a program (VM by default, instant start)\n  o3 build <file.o3> [-o <out>] [--profile] [--wasm]   build optimized native binary (or WASM module)\n  o3 check <file.o3> [--json]               type/effect check with fixes\n  o3 fmt <file.o3> [--check]                canonical format (formatter is part of the language)\n  o3 test [dir]                             run conformance suite (*.o3 + *.expected)\n  o3 bench                                  run benchmark suite (bench/)\n  o3 repl                                   interactive loop\n  o3 doc                                    stdlib documentation\n  o3 mcp                                    MCP server over stdio for AI agents\n  o3 --version | --help\n"
+    "o3 — a statically typed, pure-by-default programming language\n\nUSAGE:\n  o3 run <file.o3> [--backend interp|vm]   run a program (VM by default, instant start)\n  o3 build <file.o3> [-o <out>] [--profile] [--wasm]   build optimized native binary (or WASM module)\n  o3 check <file.o3> [--json]               type/effect check with fixes\n  o3 fmt <file.o3> [--check]                canonical format (formatter is part of the language)\n  o3 test [dir]                             run conformance suite (*.o3 + *.expected)\n  o3 bench                                  run benchmark suite (bench/)\n  o3 repl                                   interactive loop\n  o3 doc                                    stdlib documentation\n  o3 mcp                                    MCP server over stdio for AI agents\n  o3 --version | --help\n"
 }
 
 fn real_main(args: &[String]) -> i32 {
@@ -85,7 +85,7 @@ fn resolve_imports(prog: Program, base: &Path, seen: &mut Vec<PathBuf>) -> Resul
             }
         }
         let found = candidates.iter().find(|c| c.exists()).cloned()
-            .ok_or_else(|| format!("cannot find import '{}' (looked in {}) â€” fix: create the file or fix the import path", imp, base.display()))?;
+            .ok_or_else(|| format!("cannot find import '{}' (looked in {}) — fix: create the file or fix the import path", imp, base.display()))?;
         let canon = found.canonicalize().unwrap_or(found.clone());
         if seen.contains(&canon) { continue; }
         seen.push(canon.clone());
@@ -246,7 +246,7 @@ fn cmd_bench(_args: &[String]) -> i32 {
         }
     } else if Path::new("bench/RESULTS.md").exists() {
         print!("{}", std::fs::read_to_string("bench/RESULTS.md").unwrap_or_default()); 0
-    } else { eprintln!("o3 bench: bench/ not found â€” see bench/README.md"); 1 }
+    } else { eprintln!("o3 bench: bench/ not found — see bench/README.md"); 1 }
 }
 
 fn cmd_repl() -> i32 {
@@ -254,7 +254,7 @@ fn cmd_repl() -> i32 {
     let mut defs = Program::default();
     defs.file = "<repl>".into();
     let mut env: value::Env = vec![];
-    eprintln!("o3 repl â€” type o3 expressions, `?` for help line, Ctrl-C / empty+EOF to quit");
+    eprintln!("o3 repl — type o3 expressions, `?` for help line, Ctrl-C / empty+EOF to quit");
     let mut line_no = 0usize;
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
@@ -302,7 +302,7 @@ fn cmd_doc(_args: &[String]) -> i32 {
             println!("## {}\n", p.display());
             let src = std::fs::read_to_string(&p).unwrap_or_default();
             if let Ok(prog) = syntax::parse_program(&src, &p.display().to_string()) {
-                for t in &prog.types { println!("type {} â€” {}", t.name, t.doc.clone().unwrap_or_default()); }
+                for t in &prog.types { println!("type {} — {}", t.name, t.doc.clone().unwrap_or_default()); }
                 for f in &prog.fns {
                     println!("fn {}({}){} {}\n", f.name,
                         f.params.iter().map(|x| format!("{}: {}", x.name, x.ty.display())).collect::<Vec<_>>().join(", "),
@@ -354,7 +354,7 @@ fn json_unquote(s: &str) -> String {
 fn cmd_mcp() -> i32 {
     let stdin = std::io::stdin();
     let stdout = std::io::stdout();
-    // NOTE: do not hold a StdoutLock across request handling â€” the interpreter
+    // NOTE: do not hold a StdoutLock across request handling — the interpreter
     // prints from a spawned thread, which would deadlock on the held lock.
     let mut out = std::io::BufWriter::new(stdout);
     for line in stdin.lock().lines() {

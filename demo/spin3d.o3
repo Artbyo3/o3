@@ -1,4 +1,4 @@
-/// o3 Spin 3D â€” a native-window 3D demo, renderer written entirely in o3.
+/// o3 Spin 3D — a native-window 3D demo, renderer written entirely in o3.
 /// Software rasterizer in o3: parametric torus / cube / pyramid, rotation,
 /// perspective projection, flat shading by face normal, painter-sorted
 /// filled triangles (gui_tri), wireframe mode, orbit camera (drag mouse).
@@ -6,8 +6,8 @@
 ///   o3 build demo/spin3d.o3 -o demo/spin3d.exe
 ///   .\demo\spin3d.exe
 ///
-/// Controls: drag mouse to orbit Â· W/S zoom Â· 1/2/3 switch shape Â·
-/// C wireframe Â· SPACE pause spin Â· ESC quit.
+/// Controls: drag mouse to orbit · W/S zoom · 1/2/3 switch shape ·
+/// C wireframe · SPACE pause spin · ESC quit.
 
 type Vec3 = { x: Float, y: Float, z: Float }
 
@@ -187,7 +187,7 @@ fn draw_scene(scene: Scene, yaw: Float, pitch: Float, dist: Float, t: Float, wir
 }
 
 fn main() !{io, time} {
-  if gui_open("o3 Spin 3D â€” software renderer in o3", 800, 600) {
+  if gui_open("o3 Spin 3D — software renderer in o3", 800, 600) {
     let scenes = [cube_scene(), pyramid_scene(), torus_scene()]
     var scene_idx = 2
     var yaw = 0.6
@@ -240,9 +240,9 @@ fn main() !{io, time} {
         have_prev = true
 
         draw_scene(scenes[scene_idx], yaw, pitch, dist, t, wire)
-        gui_text(16, 14, "o3 SPIN 3D Â· {scenes[scene_idx].label}", rgb(240, 244, 255), 24)
+        gui_text(16, 14, "o3 SPIN 3D · {scenes[scene_idx].label}", rgb(240, 244, 255), 24)
         gui_text(560, 14, "frame {frames}", rgb(150, 170, 230), 18)
-        gui_text(16, 560, "drag: orbit Â· W/S: zoom Â· 1/2/3: shape Â· C: wireframe Â· SPACE: pause Â· ESC: quit", rgb(150, 170, 230), 17)
+        gui_text(16, 560, "drag: orbit · W/S: zoom · 1/2/3: shape · C: wireframe · SPACE: pause · ESC: quit", rgb(150, 170, 230), 17)
         gui_end()
         gui_delay(8)
         frames = frames + 1

@@ -1,4 +1,4 @@
-/// o3 Mesh Inspector â€” a native-window 3D model viewer/inspector in o3.
+/// o3 Mesh Inspector — a native-window 3D model viewer/inspector in o3.
 /// Loads real .obj files from disk (own parser, fan triangulation,
 /// negative-index support), auto-centers/scales them, and renders with
 /// the software rasterizer approach from demo/spin3d.o3: rotation,
@@ -7,9 +7,9 @@
 ///   o3 build demo/viewer3d.o3 -o demo/viewer3d.exe
 ///   .\demo\viewer3d.exe     (run from the repo root)
 ///
-/// Controls: drag mouse to orbit Â· W/S zoom Â· 1/2/3 load rocket/house/cube Â·
-/// C wireframe Â· SPACE pause spin Â· R reload current file Â·
-/// E export model as o3 source (demo/exported_scene.o3) Â· ESC quit.
+/// Controls: drag mouse to orbit · W/S zoom · 1/2/3 load rocket/house/cube ·
+/// C wireframe · SPACE pause spin · R reload current file ·
+/// E export model as o3 source (demo/exported_scene.o3) · ESC quit.
 type Vec3 = {
   x: Float,
   y: Float,
@@ -343,7 +343,7 @@ fn build_export(model: Model) -> Text {
 }
 
 fn main() !{io, time} {
-  if gui_open("o3 Mesh Inspector â€” .obj viewer/inspector", 800, 600) {
+  if gui_open("o3 Mesh Inspector — .obj viewer/inspector", 800, 600) {
     var model = load_fresh("demo/models/rocket.obj")
     var current_path = "demo/models/rocket.obj"
     var yaw = 0.6
@@ -493,12 +493,12 @@ fn main() !{io, time} {
         }
         var paused_text = ""
         if paused {
-          paused_text = " Â· PAUSED"
+          paused_text = " · PAUSED"
         }
         let nv = len(model.verts)
         let nf = len(model.faces)
-        let title_text = "o3 MESH INSPECTOR Â· {model.name}"
-        let stats_text = "verts {nv} Â· faces {nf} Â· {model.path}"
+        let title_text = "o3 MESH INSPECTOR · {model.name}"
+        let stats_text = "verts {nv} · faces {nf} · {model.path}"
         let bounds_text = "bounds {f2(model.bx)} x {f2(model.by)} x {f2(model.bz)} (original units, normalized for display)"
         let dist_text = "dist {f2(dist)}{paused_text}"
         gui_text(16, 12, title_text, rgb(240, 244, 255), 24)
@@ -508,8 +508,8 @@ fn main() !{io, time} {
         gui_text(16, 74, bounds_text, rgb(150, 170, 230), 17)
         if len(model.err) > 0 { gui_text(16, 100, model.err, rgb(255, 110, 110), 17) }
         if t < msg_until { gui_text(16, 126, status, rgb(110, 255, 170), 18) }
-        gui_text(16, 540, "drag: orbit Â· W/S: zoom Â· 1/2/3: load model Â· C: wireframe Â· SPACE: pause", rgb(150, 170, 230), 15)
-        gui_text(16, 564, "R: reload file Â· E: export demo/exported_scene.o3 Â· ESC: quit", rgb(150, 170, 230), 15)
+        gui_text(16, 540, "drag: orbit · W/S: zoom · 1/2/3: load model · C: wireframe · SPACE: pause", rgb(150, 170, 230), 15)
+        gui_text(16, 564, "R: reload file · E: export demo/exported_scene.o3 · ESC: quit", rgb(150, 170, 230), 15)
         gui_end()
         gui_delay(8)
       } else {

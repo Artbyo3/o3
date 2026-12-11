@@ -12,7 +12,7 @@ publicly in `bench/RESULTS.md`.
 > the Go repository (compiler written in Go) or rustc (written in Rust).
 
 o3 is a statically-typed, pure-by-default language with inferred types, explicit
-effects (`!{io}`, `!{rand}`, â€¦), no null, no exceptions, no garbage collector â€”
+effects (`!{io}`, `!{rand}`, …), no null, no exceptions, no garbage collector —
 and whole-program compilation with automatic parallelization, SIMD
 vectorization, and data-layout optimization. You write the simple sequential
 version; the compiler ships the fast parallel one.
@@ -46,16 +46,16 @@ No project file, no config, no dependency step: `o3 run main.o3` just works.
 
 ## How it works
 
-- **Purity by default** â€” effects are declared (`fn load(p: Path) -> Result<Config, Error> !{io}`),
+- **Purity by default** — effects are declared (`fn load(p: Path) -> Result<Config, Error> !{io}`),
   so pure code can be reordered, fused, vectorized and parallelized automatically.
-- **Whole-program compilation** â€” every function inlined/specialized with full knowledge; no ABI boundaries.
-- **No GC, no borrow-checker fights** â€” ownership with scoped borrows, inferred away. Arenas for bulk allocation.
-- **Total functions** â€” no null (use `Option`), no exceptions (use `Result`, handled by exhaustive `match`).
-- **One canonical way** â€” the formatter is the language; AI agents write correct o3 first-try or get
+- **Whole-program compilation** — every function inlined/specialized with full knowledge; no ABI boundaries.
+- **No GC, no borrow-checker fights** — ownership with scoped borrows, inferred away. Arenas for bulk allocation.
+- **Total functions** — no null (use `Option`), no exceptions (use `Result`, handled by exhaustive `match`).
+- **One canonical way** — the formatter is the language; AI agents write correct o3 first-try or get
   the exact fix from `o3 check --json`.
 
 `o3 run` uses the bytecode VM for instant start; `o3 build` produces the fastest native binary
-(o3 â†’ typed Rust â†’ rustc/LLVM `-o3 -C target-cpu=native`, auto-vectorizing) â€” with runtime-checked
+(o3 → typed Rust → rustc/LLVM `-o3 -C target-cpu=native`, auto-vectorizing) — with runtime-checked
 parallel pipelines, deterministic reductions, and seeded deterministic `rand`.
 
 See `SPEC.md` for the language, `DECISIONS.md` for design decisions, `STATUS.md` for the
@@ -64,7 +64,7 @@ build swarm's live state, and `bench/RESULTS.md` for the numbers.
 ## Demo applications (`demo/`)
 
 All written in o3 and compiled to native Windows executables (Win32 GUI
-builtins â€” no terminal, no HTML):
+builtins — no terminal, no HTML):
 
 ```sh
 o3 build demo/breakout.o3  -o demo/breakout.exe   # Neon Breakout (arcade game)

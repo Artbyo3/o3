@@ -116,7 +116,7 @@ fn line_of(span: &Span) -> usize {
 
 fn unsupported(span: &Span, what: &str, fix: &str) -> String {
     format!(
-        "native backend: unsupported construct {} at line {} â€” fix: {}",
+        "native backend: unsupported construct {} at line {} — fix: {}",
         what,
         line_of(span),
         fix
@@ -667,7 +667,7 @@ fn _o3_index3<T: Clone>(xs: &[Vec<Vec<T>>], i: i64, j: i64, k: i64) -> T {
     match cell.get(k as usize) { Some(v) => v.clone(), None => panic!("index out of bounds: {} (len {})", k, cell.len()) }
 }
 fn _o3_set_at<T: Clone>(xs: &[T], idx: i64, v: T) -> Vec<T> {
-    if idx < 0 || idx as usize >= xs.len() { panic!("index out of bounds: {} (list length {}) â€” fix: check the index against len()", idx, xs.len()); }
+    if idx < 0 || idx as usize >= xs.len() { panic!("index out of bounds: {} (list length {}) — fix: check the index against len()", idx, xs.len()); }
     let mut out = xs.to_vec();
     out[idx as usize] = v;
     out
@@ -1461,7 +1461,7 @@ fn iv_point(c: i64) -> Iv {
     Iv { lo: c as i128, hi: c as i128 }
 }
 fn iv_widen(v: Iv) -> Iv {
-    // anything exceeding Â±2^62 widens to top (soundness over completeness)
+    // anything exceeding ±2^62 widens to top (soundness over completeness)
     if v.lo < -(1i128 << 62) || v.hi > (1i128 << 62) {
         IV_TOP
     } else {
@@ -1938,8 +1938,8 @@ impl Gen {
 
     fn rust_ty(&mut self, ty: &TypeExpr) -> Result<String, String> {
         match ty {
-            TypeExpr::Unknown => Err("native backend: unknown type (cannot map to Rust) â€” fix: annotate the type".to_string()),
-            TypeExpr::Fn(_, _) => Err("native backend: function type cannot be named directly in this position â€” fix: pass the function as a generic parameter or annotate the binding with a concrete closure type".to_string()),
+            TypeExpr::Unknown => Err("native backend: unknown type (cannot map to Rust) — fix: annotate the type".to_string()),
+            TypeExpr::Fn(_, _) => Err("native backend: function type cannot be named directly in this position — fix: pass the function as a generic parameter or annotate the binding with a concrete closure type".to_string()),
             TypeExpr::Named(name, args) => match name.as_str() {
                 "Int" | "int" => Ok("i64".into()),
                 "Float" | "float" => Ok("f64".into()),
@@ -1962,18 +1962,18 @@ impl Gen {
                 "Never" => Ok("!".into()),
                 "List" => {
                     if args.len() != 1 {
-                        return Err("native backend: List needs one type argument â€” fix: write List<Int> (or the element type)".into());
+                        return Err("native backend: List needs one type argument — fix: write List<Int> (or the element type)".into());
                     }
                     Ok(format!("Vec<{}>", self.rust_ty(&args[0])?))
                 }
                 "Map" => {
                     if args.len() != 2 {
-                        return Err("native backend: Map needs two type arguments â€” fix: write Map<Key, Value>".into());
+                        return Err("native backend: Map needs two type arguments — fix: write Map<Key, Value>".into());
                     }
                     let key = &args[0];
                     if matches!(key, TypeExpr::Fn(..)) {
                         return Err(format!(
-                            "native backend: unsupported Map key type {} (function values cannot be map keys; generated maps are insertion-ordered) â€” fix: use a Text/Int/Bool/Float key",
+                            "native backend: unsupported Map key type {} (function values cannot be map keys; generated maps are insertion-ordered) — fix: use a Text/Int/Bool/Float key",
                             key.display()
                         ));
                     }
@@ -1991,20 +1991,20 @@ impl Gen {
                 }
                 "Option" => {
                     if args.len() != 1 {
-                        return Err("native backend: Option needs one type argument â€” fix: write Option<T>".into());
+                        return Err("native backend: Option needs one type argument — fix: write Option<T>".into());
                     }
                     Ok(format!("Option<{}>", self.rust_ty(&args[0])?))
                 }
                 "Result" => {
                     if args.is_empty() {
-                        return Err("native backend: Result needs a value type â€” fix: write Result<T, Error>".into());
+                        return Err("native backend: Result needs a value type — fix: write Result<T, Error>".into());
                     }
                     let t = self.rust_ty(&args[0])?;
                     let e = self.err_rust_for(args.get(1))?;
                     Ok(format!("Result<{}, {}>", t, e))
                 }
                 "Error" => Ok(self.err_ty.clone()),
-                "Any" => Err("native backend: unsupported type Any â€” fix: use a concrete type".into()),
+                "Any" => Err("native backend: unsupported type Any — fix: use a concrete type".into()),
                 _ => {
                     if let Some(decl) = self.types_map.get(name).cloned() {
                         let gens = self.type_decl_generics(&decl);
@@ -2021,14 +2021,14 @@ impl Gen {
                             Ok(format!("{}<{}>", base, gens.join(", ")))
                         } else {
                             Err(format!(
-                                "native backend: type {} expects {} type arguments, got {} â€” fix: supply the type arguments",
+                                "native backend: type {} expects {} type arguments, got {} — fix: supply the type arguments",
                                 name, gens.len(), args.len()
                             ))
                         }
                     } else {
                         if !args.is_empty() {
                             return Err(format!(
-                                "native backend: unsupported generic type constructor {}<...> â€” fix: declare type {} or use a plain type variable",
+                                "native backend: unsupported generic type constructor {}<...> — fix: declare type {} or use a plain type variable",
                                 name, name
                             ));
                         }
@@ -2706,9 +2706,9 @@ impl Gen {
             }
             Pattern::Variant { name, args } => {
                 let info = self.variant_info(name, Some(ty))
-                    .ok_or_else(|| format!("native backend: unknown variant '{}' in pattern at line 1 â€” fix: check the variant name", name))?;
+                    .ok_or_else(|| format!("native backend: unknown variant '{}' in pattern at line 1 — fix: check the variant name", name))?;
                 let en = self.enum_rust_name(&info.enum_ty)
-                    .ok_or_else(|| format!("native backend: variant '{}' has no enum type here â€” fix: annotate the matched value", name))?;
+                    .ok_or_else(|| format!("native backend: variant '{}' has no enum type here — fix: annotate the matched value", name))?;
                 let vname = rust_ident(name);
                 if info.fields.is_empty() {
                     if en == "()" {
@@ -2718,7 +2718,7 @@ impl Gen {
                         return Ok(vname.clone());
                     }
                     if en == "O3Error" {
-                        return Err("native backend: Error pattern needs a payload â€” fix: use Err(Error(msg)) with a message binding".into());
+                        return Err("native backend: Error pattern needs a payload — fix: use Err(Error(msg)) with a message binding".into());
                     }
                     return Ok(format!("{}::{}", en, vname));
                 }
@@ -4190,7 +4190,7 @@ impl Gen {
                                             ));
                                         }
                                         return Ok(format!(
-                                            "{{ let __idx: i64 = {}; let __val = {}; if __idx < 0 || __idx as usize >= {}.len() {{ panic!(\"index out of bounds: {{}} (list length {{}}) â€” fix: check the index against len()\", __idx, {}.len()); }} {}[__idx as usize] = __val; }}",
+                                            "{{ let __idx: i64 = {}; let __val = {}; if __idx < 0 || __idx as usize >= {}.len() {{ panic!(\"index out of bounds: {{}} (list length {{}}) — fix: check the index against len()\", __idx, {}.len()); }} {}[__idx as usize] = __val; }}",
                                             ic, vc, id, id, id
                                         ));
                                     }
@@ -5773,7 +5773,7 @@ impl Gen {
         if args.len() != sig.param_tys.len() {
             // named-arg calls still have the same total count
             return Err(format!(
-                "native backend: call to '{}' at line {} expects {} argument(s), got {} â€” fix: pass {} argument(s)",
+                "native backend: call to '{}' at line {} expects {} argument(s), got {} — fix: pass {} argument(s)",
                 fname, line_of(&e.span), sig.param_tys.len(), args.len(), sig.param_tys.len()
             ));
         }
@@ -7183,7 +7183,7 @@ impl Gen {
     // ---------------- fn & type generation ----------------
     fn gen_all(&mut self) -> Result<String, String> {
         if !self.fns_map.contains_key("main") {
-            return Err("native backend: no main function found â€” fix: define fn main() { ... }".to_string());
+            return Err("native backend: no main function found — fix: define fn main() { ... }".to_string());
         }
         self.run_interval_analysis();
         let mut out = String::new();
@@ -9477,7 +9477,7 @@ impl Gen {
             }
             TypeKind::Variant(variants) => {
                 if variants.is_empty() {
-                    return Err("native backend: user Error type has no variants â€” fix: give type Error at least one variant".into());
+                    return Err("native backend: user Error type has no variants — fix: give type Error at least one variant".into());
                 }
                 let chosen = variants.iter().find(|v| v.name == "Error").unwrap_or(&variants[0]);
                 let vname = rust_ident(&chosen.name);
@@ -9591,8 +9591,8 @@ impl Gen {
 
     fn decode_expr_for(&mut self, ty: &TypeExpr, v: &str) -> Result<String, String> {
         match ty {
-            TypeExpr::Unknown => Err("native backend: json.decode target type is unknown â€” fix: annotate the decoded type".into()),
-            TypeExpr::Fn(..) => Err("native backend: json.decode cannot decode a function type â€” fix: decode a concrete data type".into()),
+            TypeExpr::Unknown => Err("native backend: json.decode target type is unknown — fix: annotate the decoded type".into()),
+            TypeExpr::Fn(..) => Err("native backend: json.decode cannot decode a function type — fix: decode a concrete data type".into()),
             TypeExpr::Named(name, args) => match name.as_str() {
                 "Int" | "int" => Ok(format!(
                     "match {} {{ _O3JVal::Int(i) => Ok(*i), _O3JVal::Float(f) => Ok(*f as i64), _ => Err(_o3_make_err(\"expected Int in JSON\".to_string())) }}",
@@ -9657,7 +9657,7 @@ impl Gen {
                         let decl = self.user_error_decl.clone();
                         match &decl {
                             Some(d) => self.decode_expr_for_user_type(d, v),
-                            None => Err("native backend: cannot decode Error in JSON â€” fix: decode a concrete error type".into()),
+                            None => Err("native backend: cannot decode Error in JSON — fix: decode a concrete error type".into()),
                         }
                     }
                 }
@@ -9667,7 +9667,7 @@ impl Gen {
                         let _ = &decl;
                         self.decode_expr_for_user_type_named(name, args, v)
                     } else {
-                        Err(format!("native backend: json.decode target type '{}' is not a known type â€” fix: declare the type", name))
+                        Err(format!("native backend: json.decode target type '{}' is not a known type — fix: declare the type", name))
                     }
                 }
             },
@@ -9690,9 +9690,9 @@ impl Gen {
                     "{}.parse::<f64>().map_err(|_| _o3_make_err(\"bad Float map key in JSON\".to_string()))?",
                     kexpr
                 )),
-                _ => Err(format!("native backend: unsupported Map key type {} for json.decode â€” fix: use Text, Int, Bool, or Float keys", kt.display())),
+                _ => Err(format!("native backend: unsupported Map key type {} for json.decode — fix: use Text, Int, Bool, or Float keys", kt.display())),
             },
-            _ => Err(format!("native backend: unsupported Map key type {} for json.decode â€” fix: use Text, Int, Bool, or Float keys", kt.display())),
+            _ => Err(format!("native backend: unsupported Map key type {} for json.decode — fix: use Text, Int, Bool, or Float keys", kt.display())),
         }
     }
 
@@ -9984,14 +9984,14 @@ fn order_args(args: &[CallArg], param_names: &[String], span: &Span, callee: &st
     for a in args {
         if let Some(an) = &a.name {
             let idx = param_names.iter().position(|pn| pn == an)
-                .ok_or_else(|| format!("native backend: call to '{}' at line {} has unknown named argument '{}' â€” fix: use one of ({})", callee, line_of(span), an, param_names.join(", ")))?;
+                .ok_or_else(|| format!("native backend: call to '{}' at line {} has unknown named argument '{}' — fix: use one of ({})", callee, line_of(span), an, param_names.join(", ")))?;
             if assigned[idx].is_some() {
-                return Err(format!("native backend: call to '{}' at line {} passes argument '{}' twice â€” fix: pass it once", callee, line_of(span), an));
+                return Err(format!("native backend: call to '{}' at line {} passes argument '{}' twice — fix: pass it once", callee, line_of(span), an));
             }
             assigned[idx] = Some(a.value.clone());
         } else {
             let idx = (0..n).find(|i| assigned[*i].is_none())
-                .ok_or_else(|| format!("native backend: call to '{}' at line {} has too many positional arguments â€” fix: pass {} argument(s)", callee, line_of(span), n))?;
+                .ok_or_else(|| format!("native backend: call to '{}' at line {} has too many positional arguments — fix: pass {} argument(s)", callee, line_of(span), n))?;
             assigned[idx] = Some(a.value.clone());
         }
     }
@@ -10001,7 +10001,7 @@ fn order_args(args: &[CallArg], param_names: &[String], span: &Span, callee: &st
             Some(e) => out.push(e),
             None => {
                 return Err(format!(
-                    "native backend: call to '{}' at line {} is missing argument '{}' â€” fix: pass {}",
+                    "native backend: call to '{}' at line {} is missing argument '{}' — fix: pass {}",
                     callee, line_of(span), param_names[i], param_names[i]
                 ));
             }
@@ -10915,7 +10915,7 @@ pub fn build_native(prog: &Program, info: &TypeInfo, out: &Path, opts: &BuildOpt
             .arg(&out_abs)
             .arg(&src_path)
             .output()
-            .map_err(|e| format!("native backend: failed to run rustc: {} â€” fix: install a Rust toolchain and make sure `rustc` is on PATH", e))?;
+            .map_err(|e| format!("native backend: failed to run rustc: {} — fix: install a Rust toolchain and make sure `rustc` is on PATH", e))?;
         if !output.status.success() {
             let mut text = String::from_utf8_lossy(&output.stderr).into_owned();
             if text.trim().is_empty() {
