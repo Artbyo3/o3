@@ -1,4 +1,4 @@
-// Text helpers for O3 built from the string builtins.
+// Text helpers for o3 built from the string builtins.
 // Pure helpers only. No effects are declared because none are used.
 
 /// Count the words in s. Words are separated by a single space after

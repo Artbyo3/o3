@@ -17,5 +17,5 @@ fn main() !{io} {
   print(trim("  padded  "))
   print(reverse("abc"))
   print(len("hello"))
-  print(concat("O3 ", "rocks"))
+  print(concat("o3 ", "rocks"))
 }

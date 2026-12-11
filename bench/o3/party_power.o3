@@ -6,8 +6,8 @@
 //   power += health * 2 + (speed if Walking else 0)   when health > 0
 //
 // Same algorithm in bench/python/party_power.py and bench/rust/party_power.rs.
-// The O3 version accumulates in one pass (records are transient per
-// iteration) instead of materialising a 5M list, which is the O3 idiom
+// The o3 version accumulates in one pass (records are transient per
+// iteration) instead of materialising a 5M list, which is the o3 idiom
 // for immutable lists. Prints a single checksum line.
 type State =
     Idle

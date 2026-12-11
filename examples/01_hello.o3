@@ -3,7 +3,7 @@
 
 /// Print a short greeting.
 fn main() !{io} {
-  let name = "O3"
+  let name = "o3"
   print("Hello from {name}")
   print("Short programs")
   print("Typed and pure by default")

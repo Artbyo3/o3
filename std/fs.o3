@@ -1,4 +1,4 @@
-// File helpers for O3. Every helper here declares the io effect
+// File helpers for o3. Every helper here declares the io effect
 // because each one reads from disk.
 
 /// Count the lines in the file at path. Leading and trailing blank

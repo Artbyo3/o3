@@ -1,4 +1,4 @@
-// List helpers for O3, written with loops in O3 itself.
+// List helpers for o3, written with loops in o3 itself.
 // Pure helpers only. No effects are declared because none are used.
 
 /// Sum every Int in xs. The result matches the builtin sum on Int lists.

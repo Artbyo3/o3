@@ -2,7 +2,7 @@
 name = "o3"
 version = "0.1.0"
 edition = "2021"
-description = "O3 — a statically typed, pure-by-default programming language with explicit effects, whole-program compilation, and native/WASM backends."
+description = "o3 â€” a statically typed, pure-by-default programming language with explicit effects, whole-program compilation, and native/WASM backends."
 license = "MIT"
 
 [[bin]]

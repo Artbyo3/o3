@@ -1,7 +1,7 @@
 // text_ops: upper/trim/contains/len over ALL corpus tokens.
 //
 // tokens = whitespace-split of bench/text_corpus.txt (all tokens, no take-N:
-// an eager-split implementation in O3 does the same total work as the
+// an eager-split implementation in o3 does the same total work as the
 // lazy iterators in Rust/Python only when every token is processed).
 // for each token w:
 //     u = upper(trim(w))

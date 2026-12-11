@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the sample OBJ models used by demo/viewer3d.o3 (O3 Mesh Inspector).
+"""Generate the sample OBJ models used by demo/viewer3d.o3 (o3 Mesh Inspector).
 
 Stdlib only, deterministic. Run from the repo root:
 

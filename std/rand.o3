@@ -1,4 +1,4 @@
-// Random helpers for O3. Drawing random values is the rand effect.
+// Random helpers for o3. Drawing random values is the rand effect.
 // Results are deterministic after a call to the builtin rand.seed.
 
 /// Roll one die with the given number of sides.

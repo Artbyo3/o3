@@ -1,4 +1,4 @@
-// Integer math helpers for O3.
+// Integer math helpers for o3.
 // Pure helpers only. No effects are declared because none are used.
 
 /// Return n factorial. Values of n below 2 return 1.

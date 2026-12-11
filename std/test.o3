@@ -1,6 +1,6 @@
-// Tiny assertion helpers for O3 tests.
+// Tiny assertion helpers for o3 tests.
 // Pure helpers only. No effects are declared because none are used.
-// O3 has no panic here, so each helper returns a Bool for the test
+// o3 has no panic here, so each helper returns a Bool for the test
 // runner or the calling program to check and report.
 
 /// Return true when actual equals expected.

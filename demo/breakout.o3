@@ -1,4 +1,4 @@
-/// Neon Breakout — a native GUI game written in O3.
+/// Neon Breakout â€” a native GUI game written in o3.
 /// Compiled with `o3 build` it opens a real Win32 window (no terminal,
 /// no HTML): mouse/keyboard paddle, physics, bricks, score, lives,
 /// levels, pause and restart. Rendering goes through the gui_* native
@@ -7,7 +7,7 @@
 ///   o3 build demo/breakout.o3 -o demo/breakout.exe
 ///   .\demo\breakout.exe
 ///
-/// Controls: mouse to move (or ←/→, A/D), SPACE/click to launch,
+/// Controls: mouse to move (or â†/â†’, A/D), SPACE/click to launch,
 /// P pause, R restart after game over, ESC quit.
 
 fn rgb(r: Int, g: Int, b: Int) -> Int { r * 65536 + g * 256 + b }
@@ -47,7 +47,7 @@ fn brick_x(i: Int) -> Int { 20 + (i % 8) * 96 }
 fn brick_y(i: Int) -> Int { 64 + (i / 8) * 28 }
 
 fn main() !{io, time} {
-  if gui_open("Neon Breakout — an O3 native game", 800, 600) {
+  if gui_open("Neon Breakout â€” an o3 native game", 800, 600) {
   let bg = rgb(11, 16, 38)
   let white = rgb(240, 244, 255)
   let cyan = rgb(41, 200, 246)
@@ -202,7 +202,7 @@ fn main() !{io, time} {
       gui_circle(to_int(ball_x), to_int(ball_y), 9, white)
       gui_text(16, 14, "SCORE {score}", white, 22)
       gui_text(352, 14, "LEVEL {level}", rgb(255, 213, 79), 22)
-      gui_text(640, 14, rep("♥", lives), rgb(255, 82, 82), 22)
+      gui_text(640, 14, rep("â™¥", lives), rgb(255, 82, 82), 22)
       if game_over {
         gui_text(230, 250, "GAME OVER", rgb(255, 82, 82), 54)
         gui_text(270, 320, "press R to play again", white, 24)

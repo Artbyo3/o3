@@ -1,6 +1,6 @@
-// JSON helpers for O3. These helpers only check validity and measure
+// JSON helpers for o3. These helpers only check validity and measure
 // the re-encoded form, because decoded JSON values have no static
-// conversion into typed O3 values yet.
+// conversion into typed o3 values yet.
 // Pure helpers only. No effects are declared because none are used.
 
 /// Return true when text is valid JSON.

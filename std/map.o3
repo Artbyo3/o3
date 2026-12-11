@@ -1,4 +1,4 @@
-// Map helpers for O3 maps with Text keys and Int values.
+// Map helpers for o3 maps with Text keys and Int values.
 // Pure helpers only. No effects are declared because none are used.
 
 /// Return the value stored under key, or fallback when key is missing.

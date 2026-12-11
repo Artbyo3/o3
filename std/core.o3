@@ -1,4 +1,4 @@
-// Core scalar helpers for O3.
+// Core scalar helpers for o3.
 // Pure helpers only. No effects are declared because none are used.
 
 /// Clamp an Int into the inclusive range from lo to hi.

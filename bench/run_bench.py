@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""O3 benchmark harness.
+"""o3 benchmark harness.
 
 Builds every benchmark in bench/o3 (native, via the o3 binary), bench/rust
 (rustc -O) and runs bench/python with the current interpreter. Each program
 prints a single checksum line; the harness verifies that all
-implementations agree, that O3 interp/vm agree with O3 native, times each
+implementations agree, that o3 interp/vm agree with o3 native, times each
 implementation (median of --reps runs after --warmup), and writes
 bench/RESULTS.md. A failure in one implementation is recorded, never fatal
 to the whole run.
@@ -171,7 +171,7 @@ def main():
     ap.add_argument("--only", default=None, help="comma-separated benchmark names")
     ap.add_argument("--backend-timeout", type=int, default=120)
     ap.add_argument("--timeout", type=int, default=300, help="per timed run, seconds")
-    ap.add_argument("--skip-o3", action="store_true", help="skip O3 entirely")
+    ap.add_argument("--skip-o3", action="store_true", help="skip o3 entirely")
     ap.add_argument("--generate-corpus-only", action="store_true")
     args = ap.parse_args()
 
@@ -254,7 +254,7 @@ def main():
             checksums_match = False
         checksum = next(iter(outs)) if len(outs) == 1 else "-"
 
-        # O3 interp/vm vs native cross-check (once each, full size, guarded).
+        # o3 interp/vm vs native cross-check (once each, full size, guarded).
         backend_status = "not run (no o3 binary)"
         if o3:
             ref = None
@@ -358,7 +358,7 @@ def main():
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     suite_secs = time.perf_counter() - suite_t0
 
-    # Heuristic: if native O3 word_count is several times slower than Rust
+    # Heuristic: if native o3 word_count is several times slower than Rust
     # (and slower than Python), it is behaving like the pre-hashmap
     # insertion-ordered linear-scan map. Flag it so the run is not mistaken
     # for the post-hashmap native lane; the integrator re-runs after that
@@ -366,15 +366,15 @@ def main():
     wc_note = ""
     if wc_medians.get("o3") and wc_medians.get("rust"):
         if wc_medians["o3"] > 3 * wc_medians["rust"]:
-            wc_note = (f"NOTE: word_count O3 native median "
+            wc_note = (f"NOTE: word_count o3 native median "
                        f"{wc_medians['o3']:.1f} ms is "
                        f"{wc_medians['o3'] / wc_medians['rust']:.1f}x the Rust median "
                        f"({wc_medians['rust']:.1f} ms) - this looks like pre-hashmap "
-                       f"linear-scan map behaviour; treat the word_count O3 number "
+                       f"linear-scan map behaviour; treat the word_count o3 number "
                        f"as provisional pending the native hashmap change and re-run.")
 
     lines = []
-    lines.append("# O3 benchmark results\n")
+    lines.append("# o3 benchmark results\n")
     lines.append(f"Generated: {now}  ")
     lines.append(f"Total suite wall time: {suite_secs:.1f} s  ")
     lines.append(f"Corpus: bench/text_corpus.txt - {corpus_info}  ")
@@ -386,8 +386,8 @@ def main():
     lines.append(f"o3: {o3_version or ('not found' if not o3 else 'unknown')}\n")
 
     lines.append("## Results (median ms, min in parentheses)\n")
-    lines.append("| Benchmark | O3 native | Rust | Python | Checksum | "
-                 "Checksums match | O3 vs best competitor |")
+    lines.append("| Benchmark | o3 native | Rust | Python | Checksum | "
+                 "Checksums match | o3 vs best competitor |")
     lines.append("|---|---|---|---|---|---|---|")
     for r in rows:
         lines.append(f"| {r['name']} | {r['o3']} | {r['rust']} | {r['python']} "
@@ -396,15 +396,15 @@ def main():
     if geo is not None:
         lines.append(f"Geometric-mean speedup vs best competitor (per benchmark): "
                      f"**{geo:.2f}x**")
-        lines.append(f"Bar (geomean > 1.0x AND O3 wins/ties within 2% on every "
+        lines.append(f"Bar (geomean > 1.0x AND o3 wins/ties within 2% on every "
                      f"benchmark AND all checksums match): "
                      f"**{'PASS' if bar_pass else 'FAIL'}**\n")
     else:
-        lines.append("Geometric-mean speedup: not computable (O3 or competitor "
+        lines.append("Geometric-mean speedup: not computable (o3 or competitor "
                      "missing/failed on at least one benchmark). "
                      "Bar: **FAIL (not met)**\n")
 
-    lines.append("## O3 backend consistency (interp/vm vs native, full size, once each)\n")
+    lines.append("## o3 backend consistency (interp/vm vs native, full size, once each)\n")
     for r in rows:
         lines.append(f"- {r['name']}: {r['backends']}")
     lines.append("")
@@ -421,7 +421,7 @@ def main():
     lines.append("- Same algorithm in all three languages per benchmark "
                  "(see the header comment in each bench/o3, bench/rust and "
                  "bench/python file); each program prints one checksum line.")
-    lines.append("- O3: native binary built with `o3 build`. Rust: `rustc -O`. "
+    lines.append("- o3: native binary built with `o3 build`. Rust: `rustc -O`. "
                  "Python: current interpreter.")
     lines.append("- Timing is whole-process wall time (subprocess); the "
                  "table reports the median of the timed reps with the "
@@ -447,7 +447,7 @@ def main():
                  "per rep, Python <= ~4 s per rep, same algorithm and "
                  "single-checksum discipline in all three languages. "
                  "Sizes were chosen by measuring Rust/Python (and native "
-                 "O3 probes) at candidate sizes on this machine:")
+                 "o3 probes) at candidate sizes on this machine:")
     lines.append("")
     lines.append("- numeric_sum 2M -> 50M: at 20M Rust measured only ~14 ms "
                  "whole-process; at 50M ~28 ms with Python ~1.8 s/rep.")
@@ -459,7 +459,7 @@ def main():
                  "CSEs fib_rec(28)+fib_rec(28)+... into one call, so the "
                  "depth itself was raised instead.")
     lines.append("- histogram 5M -> 20M (integrator's set_at list idiom in "
-                 "O3): Rust ~23 ms and Python ~4.5 s/rep at 20M - the two "
+                 "o3): Rust ~23 ms and Python ~4.5 s/rep at 20M - the two "
                  "targets cannot both hold here (Python/Rust ratio ~250x "
                  "for this loop), so the suggested 20M was kept and both "
                  "numbers are recorded as measured.")
@@ -470,7 +470,7 @@ def main():
                  "regenerated): Rust ~53 ms, Python ~240 ms at 2M words.")
     lines.append("- text_ops now processes ALL corpus tokens in all three "
                  "languages (was first-1000): the take-first-N form did "
-                 "not do the same work as O3's eager split and structurally "
+                 "not do the same work as o3's eager split and structurally "
                  "penalised it.")
     lines.append("- Reps: median remains the bar statistic (minimum 5 "
                  "reps); the min is now reported alongside the median so "
