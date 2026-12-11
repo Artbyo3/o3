@@ -1,0 +1,18 @@
+// Intent: describe() matches on State but omits the Walking variant.
+// Match must be exhaustive, so checking this file must FAIL and the
+// diagnostic should name the missing variant.
+type State =
+    Idle
+    | Walking(Int)
+    | Dead
+
+fn describe(s: State) -> Text {
+    match s {
+        Idle => "idle"
+        Dead => "dead"
+    }
+}
+
+fn main() !{io} {
+    print(describe(Walking(1)))
+}

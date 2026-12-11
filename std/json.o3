@@ -1,0 +1,21 @@
+// JSON helpers for O3. These helpers only check validity and measure
+// the re-encoded form, because decoded JSON values have no static
+// conversion into typed O3 values yet.
+// Pure helpers only. No effects are declared because none are used.
+
+/// Return true when text is valid JSON.
+fn is_valid_json(text: Text) -> Bool {
+  match json.decode(text) {
+    Ok(_) => true,
+    Err(_) => false,
+  }
+}
+
+/// Return the length of text after decoding and re-encoding it.
+/// Invalid JSON returns 0.
+fn json_roundtrip_len(text: Text) -> Int {
+  match json.decode(text) {
+    Ok(v) => len(json_encode(v)),
+    Err(_) => 0,
+  }
+}

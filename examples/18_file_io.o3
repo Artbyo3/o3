@@ -1,0 +1,24 @@
+// Example 18: file input with the io effect. fs.read_text returns
+// a Result, so the main function matches Ok and Err instead of
+// propagating with ?. Run this program from the repository root so
+// that examples/hello.txt resolves. The fixture has two lines.
+
+/// Return the first line of text, or the empty text when there is none.
+fn first_line(text: Text) -> Text {
+  let lines = split(text, "\n")
+  match first(lines) {
+    Some(line) => line,
+    None => "",
+  }
+}
+
+/// Print the first line of examples/hello.txt and whether it exists.
+fn main() !{io} {
+  let path = "examples/hello.txt"
+  let message = match fs.read_text(path) {
+    Ok(text) => first_line(text),
+    Err(_) => "hello.txt not found",
+  }
+  print(message)
+  print(fs.exists(path))
+}

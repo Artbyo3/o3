@@ -1,0 +1,13 @@
+// Intent: load() calls fs.read_text, which needs the io effect, but load
+// declares no effects. Checking this file must FAIL.
+// Expected fix: declare !{io} on load (and on every caller up to main).
+fn load(path: Text) -> Text {
+    match fs.read_text(path) {
+        Ok(s) => s
+        Err(_) => ""
+    }
+}
+
+fn main() !{io} {
+    print(load("x.txt"))
+}

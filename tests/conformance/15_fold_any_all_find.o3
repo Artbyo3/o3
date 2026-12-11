@@ -1,0 +1,18 @@
+fn main() !{io} {
+    let xs = [4, 1, 7, 2]
+    print(fold(xs, 0, fn(acc: Int, x: Int) -> Int { acc + x }))
+    print(xs |> fold(1, fn(acc: Int, x: Int) -> Int { acc * x }))
+    print(any(xs, fn(x: Int) -> Bool { x > 6 }))
+    print(all(xs, fn(x: Int) -> Bool { x > 0 }))
+    print(all(xs, fn(x: Int) -> Bool { x > 5 }))
+    let big = match find(xs, fn(x: Int) -> Bool { x > 6 }) {
+        Some(v) => v
+        None => 0
+    }
+    print(big)
+    let none = match find(xs, fn(x: Int) -> Bool { x > 100 }) {
+        Some(v) => v
+        None => 0
+    }
+    print(none)
+}

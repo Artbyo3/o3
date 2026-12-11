@@ -1,0 +1,22 @@
+// Example 06: list literals, indexing, push, first and last, and a
+// pipeline into sum. push returns a new list and leaves the original
+// list unchanged.
+
+/// Show basic list operations and a pipeline.
+fn main() !{io} {
+  let scores = [10, 20, 30]
+  print(scores[0])
+  print(scores[2])
+  print(len(scores))
+  var extended = push(scores, 40)
+  print(scores)
+  print(extended)
+  extended = push(extended, 50)
+  print(extended)
+  print(first(extended))
+  print(last(extended))
+  print(reverse(extended))
+  let total = extended |> sum()
+  print(total)
+  print(is_empty(extended))
+}

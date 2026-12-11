@@ -1,0 +1,22 @@
+// Example 05: for loops over lists and ranges, a while loop, and
+// accumulation into var bindings.
+
+/// Accumulate loop values and print a countdown.
+fn main() !{io} {
+  var total = 0
+  for n in [1, 2, 3, 4] {
+    total = total + n
+  }
+  print(total)
+  var square_total = 0
+  for k in range(4) {
+    square_total = square_total + k * k
+  }
+  print(square_total)
+  var countdown = 3
+  while countdown > 0 {
+    print(countdown)
+    countdown = countdown - 1
+  }
+  print("go")
+}

@@ -1,0 +1,11 @@
+fn main() !{io} {
+    print(upper("aria"))
+    print(lower("ARIA"))
+    print(trim("  hi  "))
+    print(contains("hello o3", "o3"))
+    print(contains("hello", "z"))
+    print(starts_with("hello", "he"))
+    print(ends_with("hello", "lo"))
+    print(reverse("abc"))
+    print(reverse([1, 2, 3]))
+}

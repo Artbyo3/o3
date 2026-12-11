@@ -1,0 +1,26 @@
+// File helpers for O3. Every helper here declares the io effect
+// because each one reads from disk.
+
+/// Count the lines in the file at path. Leading and trailing blank
+/// lines are trimmed before counting, and an empty file counts as 0.
+/// Read failures are propagated to the caller with ?.
+fn count_lines(path: Text) -> Result<Int, Error> !{io} {
+  let text = fs.read_text(path)?
+  let cleaned = trim(text)
+  if cleaned == "" {
+    Ok(0)
+  } else {
+    Ok(len(split(cleaned, "\n")))
+  }
+}
+
+/// Return the first line of the file at path, or the empty text when
+/// the file is empty. Read failures are propagated with ?.
+fn read_first_line(path: Text) -> Result<Text, Error> !{io} {
+  let text = fs.read_text(path)?
+  let lines = split(text, "\n")
+  match first(lines) {
+    Some(line) => Ok(line),
+    None => Ok(""),
+  }
+}

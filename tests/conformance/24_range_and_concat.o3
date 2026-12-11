@@ -1,0 +1,10 @@
+fn main() !{io} {
+    print(range(4))
+    print(range(2, 5))
+    print(concat([1, 2], [3]))
+    print(concat("ab", "cd"))
+    print([1, 2] + [3])
+    print("a" + "b")
+    print(sum(range(1, 5)))
+    print(1..4)
+}

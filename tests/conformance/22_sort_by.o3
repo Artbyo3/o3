@@ -1,0 +1,20 @@
+type Character {
+    name: Text
+    health: Int
+}
+
+fn main() !{io} {
+    let party = [
+        Character { name: "Cy", health: 30 },
+        Character { name: "Aria", health: 10 },
+        Character { name: "Bo", health: 20 }
+    ]
+    let by_health = sort_by(party, fn(c: Character) -> Int { c.health })
+    print(by_health[0].health)
+    print(by_health[2].health)
+    let by_name = sort_by(party, fn(c: Character) -> Text { c.name })
+    print(by_name[0].name)
+    print(by_name[1].name)
+    print(by_name[2].name)
+    print(sort_by([3, 1, 2], fn(x: Int) -> Int { 0 - x }))
+}

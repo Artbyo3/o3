@@ -1,0 +1,37 @@
+// matmul_small: 384x384 integer matrix multiply, checksum = sum of C entries.
+//
+// A[i][j] = ((i * 7 + j * 13) % 17) - 8
+// B[i][j] = ((i * 11 + j * 5) % 13) - 6
+// C = A * B (standard triple loop)
+//
+// Same algorithm in bench/python/matmul_small.py and bench/rust/matmul_small.rs.
+// Prints a single checksum line.
+fn main() !{io} {
+    var a = []
+    for i in 0..384 {
+        var row = []
+        for j in 0..384 {
+            row = push(row, ((i * 7 + j * 13) % 17) - 8)
+        }
+        a = push(a, row)
+    }
+    var b = []
+    for i in 0..384 {
+        var row = []
+        for j in 0..384 {
+            row = push(row, ((i * 11 + j * 5) % 13) - 6)
+        }
+        b = push(b, row)
+    }
+    var total = 0
+    for i in 0..384 {
+        for j in 0..384 {
+            var s = 0
+            for k in 0..384 {
+                s = s + a[i][k] * b[k][j]
+            }
+            total = total + s
+        }
+    }
+    print(total)
+}

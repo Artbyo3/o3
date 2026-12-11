@@ -1,0 +1,431 @@
+// O3 Party Adventure: a deterministic fantasy battle written in O3.
+//
+// The whole battle is simulated here: four heroes fight three monsters
+// one action at a time (a "tick" is one combatant's turn), with seeded
+// random damage, critical hits, healing, sleeping monsters that wake
+// when hurt, movement states, deaths, and a victory/defeat result.
+// Every tick is then emitted as one JavaScript object in a timeline
+// array, and the generated page (inline CSS + JS, no external assets)
+// only plays that timeline back: animated health bars, a battle log,
+// Play/Pause/Step controls, a speed selector, and an end banner.
+//
+// Run from the repository root so "demo/adventure.html" resolves:
+//   target\release\o3.exe run demo\adventure.o3 --backend vm
+//   target\release\o3.exe build demo\adventure.o3 -o demo\adventure.exe
+// Because rand.seed(42) seeds the generator first, every run produces
+// a byte-identical HTML file.
+
+/// Movement state for a combatant. Walking carries a speed, Sleeping
+/// combatants wake up instead of acting, and Down means defeated.
+type State = | Idle | Walking(speed: Int) | Sleeping | Down
+
+/// A hero or a monster: same record shape, different names and stats.
+/// `heal` is how much HP this combatant restores when it mends an ally
+/// (only the cleric has a non-zero value).
+type Character = { name: Text, role: Text, health: Int, max_health: Int, attack: Int, heal: Int, state: State }
+
+/// Short text for a state, used in the generated timeline.
+fn describe(state: State) -> Text {
+  match state {
+    Idle => "idle",
+    Walking(speed) => "walking {speed}",
+    Sleeping => "sleeping",
+    Down => "down",
+  }
+}
+
+/// Advance a character by one tick and return the new character.
+/// Defeated characters stay Down; everybody else shuffles between
+/// Idle and Walking, and a sleeping character wakes up walking.
+fn tick(c: Character, speed: Int) -> Character {
+  if c.health <= 0 {
+    Character { ...c, health: 0, state: Down }
+  } else {
+    match c.state {
+      Idle => Character { ...c, state: Walking(speed) },
+      Walking(_) => Character { ...c, state: Idle },
+      Sleeping => Character { ...c, state: Walking(2) },
+      Down => c,
+    }
+  }
+}
+
+/// True when the character is currently sleeping.
+fn is_sleeping(c: Character) -> Bool {
+  match c.state {
+    Sleeping => true,
+    Idle => false,
+    Walking(_) => false,
+    Down => false,
+  }
+}
+
+/// Return a copy of c with health reduced by amount, clamped at 0.
+/// Reaching 0 sets the state to Down.
+fn hurt(c: Character, amount: Int) -> Character {
+  var nh = c.health - amount
+  if nh < 0 {
+    nh = 0
+  }
+  if nh == 0 {
+    Character { ...c, health: 0, state: Down }
+  } else {
+    Character { ...c, health: nh }
+  }
+}
+
+/// Return a copy of c with health increased by amount, capped at max.
+fn mend(c: Character, amount: Int) -> Character {
+  var nh = c.health + amount
+  if nh > c.max_health {
+    nh = c.max_health
+  }
+  Character { ...c, health: nh }
+}
+
+/// How many combatants are still standing.
+fn alive_count(xs: List<Character>) -> Int {
+  var count = 0
+  var i = 0
+  while i < len(xs) {
+    if xs[i].health > 0 {
+      count = count + 1
+    }
+    i = i + 1
+  }
+  count
+}
+
+/// Index of the weakest injured living combatant, or -1 when nobody
+/// living is below full health.
+fn weakest_injured(xs: List<Character>) -> Int {
+  var best = -1
+  var i = 0
+  while i < len(xs) {
+    let c = xs[i]
+    if c.health > 0 && c.health < c.max_health {
+      if best == -1 {
+        best = i
+      } else if c.health < xs[best].health {
+        best = i
+      }
+    }
+    i = i + 1
+  }
+  best
+}
+
+/// Pick a random living combatant's index, or -1 when nobody lives.
+/// Draws rand.int(count) to choose uniformly among the living.
+fn pick_target(xs: List<Character>) -> Int !{rand} {
+  let count = alive_count(xs)
+  if count == 0 {
+    -1
+  } else {
+    let want = rand.int(count)
+    var seen = 0
+    var found = -1
+    var i = 0
+    while i < len(xs) {
+      if xs[i].health > 0 {
+        if seen == want {
+          found = i
+        }
+        seen = seen + 1
+      }
+      i = i + 1
+    }
+    found
+  }
+}
+
+/// One combatant as a JavaScript array literal:
+/// ["Name","Role",health,max_health,"state"]
+fn char_js(c: Character) -> Text {
+  "[\"{c.name}\",\"{c.role}\",{c.health},{c.max_health},\"{describe(c.state)}\"]"
+}
+
+/// A whole team as a JavaScript array literal.
+fn list_js(xs: List<Character>) -> Text {
+  var s = "["
+  var i = 0
+  while i < len(xs) {
+    if i > 0 {
+      s = s + ","
+    }
+    s = s + char_js(xs[i])
+    i = i + 1
+  }
+  s = s + "]"
+  s
+}
+
+/// One timeline tick as a JavaScript object literal. The braces are
+/// written as \u007b and \u007d so the O3 string lexer does not read
+/// them as interpolation holes.
+fn entry_js(tick_no: Int, log: Text, heroes: List<Character>, monsters: List<Character>, result: Text) -> Text {
+  "\u007btick: {tick_no}, log: \"{log}\", heroes: {list_js(heroes)}, monsters: {list_js(monsters)}, result: \"{result}\"\u007d"
+}
+
+/// Everything before the timeline array: doctype, head, CSS, and the
+/// page skeleton. CSS braces are produced by interpolating the brace
+/// variables `ob` and `oc` ("{ob}" inserts a literal opening brace).
+fn page_head() -> Text {
+  let ob = "\u007b"
+  let oc = "\u007d"
+  var h = "<!DOCTYPE html>\n"
+  h = h + "<html lang=\"en\">\n"
+  h = h + "<head>\n"
+  h = h + "<meta charset=\"utf-8\">\n"
+  h = h + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+  h = h + "<title>O3 Party Adventure</title>\n"
+  h = h + "<style>\n"
+  h = h + "body {ob} margin:0; min-height:100vh; font-family:Georgia,'Times New Roman',serif; background:radial-gradient(circle at 20% 0%, #3b2d5c 0%, #171126 55%, #0d0a18 100%); color:#f3e9d2; {oc}\n"
+  h = h + ".wrap {ob} max-width:1120px; margin:0 auto; padding:24px 20px 40px; {oc}\n"
+  h = h + "h1 {ob} margin:0 0 4px; font-size:34px; letter-spacing:.5px; {oc}\n"
+  h = h + ".subtitle {ob} margin:0 0 18px; color:#cbbd93; font-size:15px; line-height:1.5; {oc}\n"
+  h = h + ".controls {ob} display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:12px 14px; margin-bottom:16px; {oc}\n"
+  h = h + "button {ob} font:inherit; font-size:15px; cursor:pointer; border:1px solid #8a6d2f; background:linear-gradient(#6b541f,#4d3c15); color:#ffe9b0; border-radius:10px; padding:9px 16px; {oc}\n"
+  h = h + "button:hover {ob} filter:brightness(1.25); {oc}\n"
+  h = h + "button:disabled {ob} opacity:.4; cursor:default; {oc}\n"
+  h = h + "select {ob} font:inherit; font-size:15px; border-radius:10px; padding:8px; background:#241a3d; color:#f3e9d2; {oc}\n"
+  h = h + ".tick-counter {ob} margin-left:auto; font-weight:bold; font-size:17px; color:#ffe9b0; {oc}\n"
+  h = h + ".banner {ob} display:none; text-align:center; font-size:25px; font-weight:bold; border-radius:14px; padding:14px; margin-bottom:16px; {oc}\n"
+  h = h + ".banner.show {ob} display:block; {oc}\n"
+  h = h + ".banner.victory {ob} background:#1d4d2b; border:2px solid #57d977; color:#c9ffd6; {oc}\n"
+  h = h + ".banner.defeat {ob} background:#571d1d; border:2px solid #d95757; color:#ffd2c9; {oc}\n"
+  h = h + ".banner.draw {ob} background:#3d3a2a; border:2px solid #b8a86a; color:#f3e9d2; {oc}\n"
+  h = h + ".teams {ob} display:grid; grid-template-columns:1fr 1fr; gap:18px; {oc}\n"
+  h = h + ".team {ob} background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:14px 16px 16px; {oc}\n"
+  h = h + ".team h2 {ob} margin:2px 0 12px; font-size:20px; {oc}\n"
+  h = h + ".row {ob} display:grid; gap:10px; {oc}\n"
+  h = h + ".card {ob} display:flex; gap:12px; align-items:center; background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:10px 12px; {oc}\n"
+  h = h + ".avatar {ob} flex:0 0 48px; width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16px; color:#ffffff; border:2px solid rgba(255,255,255,.35); {oc}\n"
+  h = h + ".card-body {ob} flex:1; min-width:0; {oc}\n"
+  h = h + ".card-name {ob} font-size:17px; font-weight:bold; {oc}\n"
+  h = h + ".card-meta {ob} font-size:12.5px; color:#cbbd93; text-transform:capitalize; {oc}\n"
+  h = h + ".bar {ob} height:12px; border-radius:7px; background:#2a2438; border:1px solid rgba(255,255,255,.18); margin:6px 0 4px; overflow:hidden; {oc}\n"
+  h = h + ".bar-fill {ob} height:100%; width:100%; background:linear-gradient(90deg,#2e9e4f,#7ddb6a); transition:width .45s ease; {oc}\n"
+  h = h + ".card.mid .bar-fill {ob} background:linear-gradient(90deg,#c47b1e,#e8b34b); {oc}\n"
+  h = h + ".card.low .bar-fill {ob} background:linear-gradient(90deg,#b02a2a,#e85d4b); {oc}\n"
+  h = h + ".card.down {ob} opacity:.45; filter:grayscale(80%); {oc}\n"
+  h = h + ".hp {ob} font-size:13px; color:#e8dcc0; {oc}\n"
+  h = h + ".log-panel {ob} margin-top:18px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:14px 16px; {oc}\n"
+  h = h + ".log-panel h2 {ob} margin:2px 0 10px; font-size:20px; {oc}\n"
+  h = h + "#log {ob} height:190px; overflow-y:auto; font-size:15px; line-height:1.55; {oc}\n"
+  h = h + ".log-line {ob} padding:2px 0; {oc}\n"
+  h = h + ".log-tick {ob} display:inline-block; min-width:46px; color:#ffe9b0; font-weight:bold; {oc}\n"
+  h = h + "footer {ob} margin-top:16px; color:#a99a78; font-size:13px; line-height:1.5; {oc}\n"
+  h = h + "@media (max-width:820px) {ob} .teams {ob} grid-template-columns:1fr; {oc} {oc}\n"
+  h = h + "</style>\n"
+  h = h + "</head>\n"
+  h = h + "<body>\n"
+  h = h + "<div class=\"wrap\">\n"
+  h = h + "<header><h1>⚔️ O3 Party Adventure</h1><p class=\"subtitle\">A deterministic battle simulated entirely in O3. The O3 program computed every tick below and generated this page; the JavaScript only plays the finished timeline back.</p></header>\n"
+  h = h + "<div class=\"controls\">\n"
+  h = h + "<button id=\"playBtn\" type=\"button\">▶ Play</button>\n"
+  h = h + "<button id=\"backBtn\" type=\"button\">⏮ Back</button>\n"
+  h = h + "<button id=\"stepBtn\" type=\"button\">⏭ Step</button>\n"
+  h = h + "<button id=\"resetBtn\" type=\"button\">↺ Restart</button>\n"
+  h = h + "<label for=\"speedSel\">Speed</label>\n"
+  h = h + "<select id=\"speedSel\"><option value=\"1400\">Slow</option><option value=\"700\" selected>Normal</option><option value=\"280\">Fast</option><option value=\"90\">Turbo</option></select>\n"
+  h = h + "<span class=\"tick-counter\" id=\"tickCounter\">Tick 0</span>\n"
+  h = h + "</div>\n"
+  h = h + "<div id=\"banner\" class=\"banner\"></div>\n"
+  h = h + "<div class=\"teams\">\n"
+  h = h + "<section class=\"team\"><h2>🛡️ Heroes</h2><div class=\"row\" id=\"heroes\"></div></section>\n"
+  h = h + "<section class=\"team\"><h2>🐉 Monsters</h2><div class=\"row\" id=\"monsters\"></div></section>\n"
+  h = h + "</div>\n"
+  h = h + "<section class=\"log-panel\"><h2>📜 Battle Log</h2><div id=\"log\"></div></section>\n"
+  h = h + "<footer>Generated by <code>demo/adventure.o3</code> (O3) · seed 42 · same seed, same battle, every run. Press Space to play or pause, and the arrow keys to step.</footer>\n"
+  h = h + "</div>\n"
+  h = h + "<script>\n"
+  h = h + "const TICKS = [\n"
+  h
+}
+
+/// Everything after the timeline array: the playback script. It only
+/// renders TICKS[idx] (cards, health bars, log, banner) and steps
+/// through the array; it contains no battle logic of its own.
+fn page_script() -> Text {
+  let ob = "\u007b"
+  let oc = "\u007d"
+  var h = "];\n"
+  h = h + "var idx = 0;\n"
+  h = h + "var playing = false;\n"
+  h = h + "var timer = null;\n"
+  h = h + "var speedMs = 700;\n"
+  h = h + "var maxTick = TICKS[TICKS.length - 1].tick;\n"
+  h = h + "var HERO_COLORS = ['#b7791f', '#8a3324', '#3e6b34', '#33548a'];\n"
+  h = h + "var MONSTER_COLORS = ['#6b3a8a', '#8a2f4f', '#2f6b6b'];\n"
+  h = h + "function pct(c) {ob} return Math.max(0, Math.round(100 * c[2] / c[3])); {oc}\n"
+  h = h + "function healthClass(c) {ob} var p = pct(c); if (c[2] <= 0) {ob} return 'down'; {oc} if (p < 30) {ob} return 'low'; {oc} if (p < 60) {ob} return 'mid'; {oc} return 'ok'; {oc}\n"
+  h = h + "function initials(name) {ob} var parts = name.split(' '); if (parts.length > 1) {ob} return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase(); {oc} return name.substring(0, 2).toUpperCase(); {oc}\n"
+  h = h + "function cardHtml(c, side, i) {ob}\n"
+  h = h + "var colors = side === 'hero' ? HERO_COLORS : MONSTER_COLORS;\n"
+  h = h + "var badge = c[2] <= 0 ? 'down' : c[4];\n"
+  h = h + "var s = '';\n"
+  h = h + "s += '<div class=\"card ' + side + ' ' + healthClass(c) + '\">';\n"
+  h = h + "s += '<div class=\"avatar\" style=\"background:' + colors[i % colors.length] + '\">' + initials(c[0]) + '</div>';\n"
+  h = h + "s += '<div class=\"card-body\"><div class=\"card-name\">' + c[0] + '</div>';\n"
+  h = h + "s += '<div class=\"card-meta\">' + c[1] + ' · ' + badge + '</div>';\n"
+  h = h + "s += '<div class=\"bar\"><div class=\"bar-fill\" style=\"width:' + pct(c) + '%\"></div></div>';\n"
+  h = h + "s += '<div class=\"hp\">' + c[2] + ' / ' + c[3] + ' HP</div></div></div>';\n"
+  h = h + "return s;\n"
+  h = h + "{oc}\n"
+  h = h + "function render() {ob}\n"
+  h = h + "var t = TICKS[idx];\n"
+  h = h + "var hs = '';\n"
+  h = h + "for (var i = 0; i < t.heroes.length; i++) {ob} hs += cardHtml(t.heroes[i], 'hero', i); {oc}\n"
+  h = h + "document.getElementById('heroes').innerHTML = hs;\n"
+  h = h + "var ms = '';\n"
+  h = h + "for (var m = 0; m < t.monsters.length; m++) {ob} ms += cardHtml(t.monsters[m], 'monster', m); {oc}\n"
+  h = h + "document.getElementById('monsters').innerHTML = ms;\n"
+  h = h + "var logHtml = '';\n"
+  h = h + "for (var j = 0; j <= idx; j++) {ob} if (TICKS[j].log.length > 0) {ob} logHtml += '<div class=\"log-line\"><span class=\"log-tick\">T' + TICKS[j].tick + '</span> ' + TICKS[j].log + '</div>'; {oc} {oc}\n"
+  h = h + "var logEl = document.getElementById('log');\n"
+  h = h + "logEl.innerHTML = logHtml;\n"
+  h = h + "logEl.scrollTop = logEl.scrollHeight;\n"
+  h = h + "document.getElementById('tickCounter').textContent = 'Tick ' + t.tick + ' / ' + maxTick;\n"
+  h = h + "var b = document.getElementById('banner');\n"
+  h = h + "if (t.result.length > 0) {ob} b.textContent = t.result === 'Victory' ? '🏆 Victory! The party wins the day!' : (t.result === 'Defeat' ? '💀 Defeat... the monsters overrun the clearing.' : '🤝 Draw - neither side fell within 120 ticks.'); b.className = 'banner show ' + t.result.toLowerCase(); {oc} else {ob} b.className = 'banner'; b.textContent = ''; {oc}\n"
+  h = h + "document.getElementById('playBtn').textContent = playing ? '⏸ Pause' : '▶ Play';\n"
+  h = h + "document.getElementById('stepBtn').disabled = idx >= TICKS.length - 1;\n"
+  h = h + "document.getElementById('backBtn').disabled = idx <= 0;\n"
+  h = h + "{oc}\n"
+  h = h + "function stopTimer() {ob} if (timer !== null) {ob} clearInterval(timer); timer = null; {oc} playing = false; {oc}\n"
+  h = h + "function startTimer() {ob} stopTimer(); playing = true; timer = setInterval(function() {ob} stepForward(); {oc}, speedMs); {oc}\n"
+  h = h + "function stepForward() {ob} if (idx < TICKS.length - 1) {ob} idx++; {oc} if (idx >= TICKS.length - 1) {ob} stopTimer(); {oc} render(); {oc}\n"
+  h = h + "function togglePlay() {ob} if (playing) {ob} stopTimer(); render(); {oc} else {ob} if (idx >= TICKS.length - 1) {ob} idx = 0; {oc} startTimer(); render(); {oc} {oc}\n"
+  h = h + "document.getElementById('playBtn').addEventListener('click', function() {ob} togglePlay(); {oc});\n"
+  h = h + "document.getElementById('stepBtn').addEventListener('click', function() {ob} stopTimer(); stepForward(); {oc});\n"
+  h = h + "document.getElementById('backBtn').addEventListener('click', function() {ob} stopTimer(); if (idx > 0) {ob} idx--; {oc} render(); {oc});\n"
+  h = h + "document.getElementById('resetBtn').addEventListener('click', function() {ob} stopTimer(); idx = 0; render(); {oc});\n"
+  h = h + "document.getElementById('speedSel').addEventListener('change', function(e) {ob} speedMs = parseInt(e.target.value, 10); if (playing) {ob} startTimer(); {oc} {oc});\n"
+  h = h + "document.addEventListener('keydown', function(e) {ob} if (e.code === 'Space') {ob} e.preventDefault(); togglePlay(); {oc} else if (e.code === 'ArrowRight') {ob} stopTimer(); stepForward(); {oc} else if (e.code === 'ArrowLeft') {ob} stopTimer(); if (idx > 0) {ob} idx--; {oc} render(); {oc} {oc});\n"
+  h = h + "render();\n"
+  h = h + "</script>\n"
+  h = h + "</body>\n"
+  h = h + "</html>\n"
+  h
+}
+
+/// Simulate the battle, build the page, and write it to
+/// demo/adventure.html (run from the repository root).
+fn main() !{io, rand} {
+  rand.seed(42)
+  var heroes = [
+    Character { name: "Aria", role: "Knight", health: 48, max_health: 48, attack: 9, heal: 0, state: Idle },
+    Character { name: "Bram", role: "Rogue", health: 36, max_health: 36, attack: 11, heal: 0, state: Walking(5) },
+    Character { name: "Mira", role: "Cleric", health: 34, max_health: 34, attack: 5, heal: 11, state: Idle },
+    Character { name: "Theo", role: "Mage", health: 30, max_health: 30, attack: 12, heal: 0, state: Walking(2) },
+  ]
+  var monsters = [
+    Character { name: "Goblin", role: "Sneak", health: 32, max_health: 32, attack: 6, heal: 0, state: Sleeping },
+    Character { name: "Dire Wolf", role: "Beast", health: 40, max_health: 40, attack: 8, heal: 0, state: Walking(4) },
+    Character { name: "Ogre", role: "Brute", health: 62, max_health: 62, attack: 11, heal: 0, state: Idle },
+  ]
+  var ticks_text = entry_js(0, "The party steps into the forest clearing. Four heroes face three monsters!", heroes, monsters, "") + ",\n"
+  var tick_no = 0
+  var turn = 0
+  while tick_no < 120 && alive_count(heroes) > 0 && alive_count(monsters) > 0 {
+    var log = ""
+    if turn < 4 {
+      let ai = turn
+      if heroes[ai].health > 0 {
+        let actor = heroes[ai]
+        heroes = set_at(heroes, ai, tick(actor, 2 + ai))
+        if is_sleeping(actor) {
+          log = "{actor.name} was fast asleep and wakes up, losing the turn"
+        } else if actor.heal > 0 && weakest_injured(heroes) >= 0 {
+          let wi = weakest_injured(heroes)
+          let amount = actor.heal + rand.int(5)
+          let before = heroes[wi].health
+          let healed = mend(heroes[wi], amount)
+          heroes = set_at(heroes, wi, healed)
+          log = "{actor.name} mends {healed.name} for {healed.health - before} HP"
+        } else {
+          let ti = pick_target(monsters)
+          if ti >= 0 {
+            var dmg = actor.attack + rand.int(5)
+            let crit = rand.int(10) == 0
+            if crit {
+              dmg = dmg * 2
+            }
+            let was_sleeping = is_sleeping(monsters[ti])
+            var victim = hurt(monsters[ti], dmg)
+            if was_sleeping && victim.health > 0 {
+              victim = Character { ...victim, state: Walking(2) }
+            }
+            monsters = set_at(monsters, ti, victim)
+            if crit {
+              log = "{actor.name} crits {victim.name} for {dmg} damage"
+            } else {
+              log = "{actor.name} strikes {victim.name} for {dmg} damage"
+            }
+            if was_sleeping && victim.health > 0 {
+              log = log + " and wakes the monster up"
+            }
+            if victim.health == 0 {
+              log = log + " - {victim.name} falls!"
+            }
+          }
+        }
+        tick_no = tick_no + 1
+        ticks_text = ticks_text + entry_js(tick_no, log, heroes, monsters, "") + ",\n"
+      }
+    } else {
+      let mi = turn - 4
+      if monsters[mi].health > 0 {
+        let actor = monsters[mi]
+        monsters = set_at(monsters, mi, tick(actor, 2 + mi))
+        if is_sleeping(actor) {
+          log = "{actor.name} was fast asleep and wakes up, losing the turn"
+        } else {
+          let ti = pick_target(heroes)
+          if ti >= 0 {
+            var dmg = actor.attack + rand.int(5)
+            let crit = rand.int(10) == 0
+            if crit {
+              dmg = dmg * 2
+            }
+            let victim = hurt(heroes[ti], dmg)
+            heroes = set_at(heroes, ti, victim)
+            if crit {
+              log = "{actor.name} crits {victim.name} for {dmg} damage"
+            } else {
+              log = "{actor.name} lunges at {victim.name} for {dmg} damage"
+            }
+            if victim.health == 0 {
+              log = log + " - {victim.name} falls!"
+            }
+          }
+        }
+        tick_no = tick_no + 1
+        ticks_text = ticks_text + entry_js(tick_no, log, heroes, monsters, "") + ",\n"
+      }
+    }
+    turn = turn + 1
+    if turn > 6 {
+      turn = 0
+    }
+  }
+  var result = "Draw"
+  var final_log = "Neither side falls within 120 ticks - an honourable draw."
+  if alive_count(monsters) == 0 {
+    result = "Victory"
+    final_log = "Victory! Every monster is down and the clearing is quiet again."
+  } else if alive_count(heroes) == 0 {
+    result = "Defeat"
+    final_log = "Defeat! The party has fallen and the monsters keep the clearing."
+  }
+  ticks_text = ticks_text + entry_js(tick_no, final_log, heroes, monsters, result) + "\n"
+  var html = page_head()
+  html = html + ticks_text
+  html = html + page_script()
+  let status = match fs.write_text("demo/adventure.html", html) {
+    Ok(_) => "written to demo/adventure.html",
+    Err(e) => "FAILED to write demo/adventure.html: {e}",
+  }
+  print("O3 Party Adventure {status} ({tick_no} battle ticks, result: {result})")
+}

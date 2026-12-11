@@ -1,0 +1,14 @@
+fn main() !{io} {
+    let xs = [3, 1, 2]
+    print(len(xs))
+    print(xs[0])
+    print(xs[2])
+    let ys = push(xs, 9)
+    print(len(ys))
+    print(ys[3])
+    print(len(xs))
+    print(xs)
+    print(ys)
+    print(is_empty(xs))
+    print(is_empty(""))
+}

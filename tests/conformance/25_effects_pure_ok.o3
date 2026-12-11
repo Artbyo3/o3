@@ -1,0 +1,15 @@
+/// Adds two integers.
+fn add(a: Int, b: Int) -> Int {
+    a + b
+}
+
+/// Doubles a value using the pure add helper.
+fn double(x: Int) -> Int {
+    add(x, x)
+}
+
+fn main() !{io} {
+    print(add(19, 23))
+    print(add(0 - 5, 5))
+    print(double(21))
+}

@@ -1,0 +1,36 @@
+// Example 16: a tiny game loop. Each tick is a pure function from
+// one Character to the next. Walking costs 1 health, reaching 0
+// health sets the state to Down on the following tick, and the loop
+// runs a fixed number of steps so the output is deterministic.
+
+/// Movement state for the character.
+type State = | Idle | Walking | Down
+
+/// A character with a name, health, and movement state.
+type Character = { name: Text, health: Int, state: State }
+
+/// Advance a character by one tick and return the new character.
+fn tick(c: Character) -> Character {
+  if c.health <= 0 {
+    Character { ...c, state: Down }
+  } else {
+    match c.state {
+      Idle => Character { ...c, state: Walking },
+      Walking => Character { ...c, health: c.health - 1, state: Idle },
+      Down => c,
+    }
+  }
+}
+
+/// Run five ticks and print the final character fields.
+fn main() !{io} {
+  var hero = Character { name: "ada", health: 2, state: Idle }
+  var steps = 0
+  while steps < 5 {
+    hero = tick(hero)
+    steps = steps + 1
+  }
+  print(hero.name)
+  print(hero.health)
+  print(hero.state)
+}

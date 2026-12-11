@@ -1,0 +1,16 @@
+type Character {
+    name: Text
+    health: Int
+    level: Int
+}
+
+fn main() !{io} {
+    let aria = Character { name: "Aria", health: 10, level: 3 }
+    print(aria.name)
+    print(aria.health)
+    let hurt = Character { ...aria, health: 4 }
+    print(hurt.health)
+    print(hurt.name)
+    print(hurt.level)
+    print(aria.health)
+}

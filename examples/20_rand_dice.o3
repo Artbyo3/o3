@@ -1,0 +1,22 @@
+// Example 20: seeded random dice. rand.int(n) returns a value from
+// 0 up to but not including n, so a die roll adds 1. Seeding with
+// rand.seed makes the whole run deterministic.
+
+/// Roll one die with the given number of sides, from 1 to sides.
+fn die(sides: Int) -> Int !{rand} {
+  rand.int(sides) + 1
+}
+
+/// Seed the generator, roll three dice, and print the rolls and total.
+fn main() !{io, rand} {
+  rand.seed(42)
+  var rolls = 0
+  var total = 0
+  while rolls < 3 {
+    let roll = die(6)
+    print(roll)
+    total = total + roll
+    rolls = rolls + 1
+  }
+  print(total)
+}

@@ -1,0 +1,89 @@
+// List helpers for O3, written with loops in O3 itself.
+// Pure helpers only. No effects are declared because none are used.
+
+/// Sum every Int in xs. The result matches the builtin sum on Int lists.
+fn sum_ints(xs: List<Int>) -> Int {
+  var total = 0
+  for x in xs {
+    total = total + x
+  }
+  total
+}
+
+/// Multiply every Int in xs together. The empty list returns 1.
+fn product_ints(xs: List<Int>) -> Int {
+  var result = 1
+  for x in xs {
+    result = result * x
+  }
+  result
+}
+
+/// Count how many values in xs satisfy the predicate pred.
+fn count_where(xs: List<Int>, pred: fn(Int) -> Bool) -> Int {
+  var count = 0
+  for x in xs {
+    let inc = if pred(x) {
+      1
+    } else {
+      0
+    }
+    count = count + inc
+  }
+  count
+}
+
+/// Return the largest value in xs, or 0 when xs is empty.
+fn max_int(xs: List<Int>) -> Int {
+  var best = 0
+  for i in range(len(xs)) {
+    let v = xs[i]
+    let better = i == 0 || v > best
+    best = if better {
+      v
+    } else {
+      best
+    }
+  }
+  best
+}
+
+/// Return the smallest value in xs, or 0 when xs is empty.
+fn min_int(xs: List<Int>) -> Int {
+  var best = 0
+  for i in range(len(xs)) {
+    let v = xs[i]
+    let better = i == 0 || v < best
+    best = if better {
+      v
+    } else {
+      best
+    }
+  }
+  best
+}
+
+/// Sum matching pairs from a and b, stopping at the shorter list.
+fn zip_sum(a: List<Int>, b: List<Int>) -> Int {
+  var total = 0
+  for i in range(len(a)) {
+    let pair = match get(b, i) {
+      Some(y) => a[i] + y,
+      None => 0,
+    }
+    total = total + pair
+  }
+  total
+}
+
+/// Return the weighted sum where the value at position p (starting at 1)
+/// is multiplied by p. For example [2, 3] gives 1 * 2 + 2 * 3 = 8.
+fn enumerate_sum(xs: List<Int>) -> Int {
+  var total = 0
+  var position = 1
+  for x in xs {
+    total = total + position * x
+    position = position + 1
+  }
+  total
+}

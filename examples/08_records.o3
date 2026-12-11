@@ -1,0 +1,28 @@
+// Example 08: record types, record literals, field access, and the
+// spread update form. A spread update copies an existing record and
+// replaces the listed fields, leaving the original unchanged.
+
+/// Movement state for a character.
+type State = | Idle | Walking | Down
+
+/// A character with a name, health, and movement state.
+type Character = { name: Text, health: Int, state: State }
+
+/// Return a copy of c with health reduced by amount.
+fn hurt(c: Character, amount: Int) -> Character {
+  { ...c, health: c.health - amount }
+}
+
+/// Print fields before and after spread updates.
+fn main() !{io} {
+  let hero = Character { name: "ada", health: 8, state: Idle }
+  print(hero.name)
+  print(hero.health)
+  print(hero.state)
+  let bruised = hurt(hero, 3)
+  print(bruised.health)
+  let healed = { ...bruised, health: 12 }
+  print(healed.health)
+  print(healed.name)
+  print(hero.health)
+}

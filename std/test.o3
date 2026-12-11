@@ -1,0 +1,19 @@
+// Tiny assertion helpers for O3 tests.
+// Pure helpers only. No effects are declared because none are used.
+// O3 has no panic here, so each helper returns a Bool for the test
+// runner or the calling program to check and report.
+
+/// Return true when actual equals expected.
+fn assert_eq_int(actual: Int, expected: Int) -> Bool {
+  actual == expected
+}
+
+/// Return true when actual equals expected.
+fn assert_eq_text(actual: Text, expected: Text) -> Bool {
+  actual == expected
+}
+
+/// Return the input Bool unchanged so callers can assert on it directly.
+fn assert_true(b: Bool) -> Bool {
+  b
+}

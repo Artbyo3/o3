@@ -1,0 +1,24 @@
+// Example 19: sorting records and basic statistics. sort_by orders
+// the people by age through a key lambda, then map extracts names
+// and ages for min, max, and an average as a Float.
+
+/// A person with a name and age.
+type Person = { name: Text, age: Int }
+
+/// Sort people by age and print order, extremes, and average age.
+fn main() !{io} {
+  let people = [
+    Person { name: "ana", age: 30 },
+    Person { name: "bo", age: 25 },
+    Person { name: "cy", age: 28 },
+    Person { name: "dee", age: 41 }
+  ]
+  let by_age = sort_by(people, fn(p) { p.age })
+  print(map(by_age, fn(p) { p.name }))
+  let ages = map(by_age, fn(p) { p.age })
+  print(ages)
+  print(min(ages))
+  print(max(ages))
+  let average = to_float(sum(ages)) / to_float(len(ages))
+  print(average)
+}

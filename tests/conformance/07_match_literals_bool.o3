@@ -1,0 +1,33 @@
+fn classify(n: Int) -> Text {
+    match n {
+        0 => "zero"
+        1 => "one"
+        2 => "two"
+        _ => "many"
+    }
+}
+
+fn word(b: Bool) -> Text {
+    match b {
+        true => "yes"
+        false => "no"
+    }
+}
+
+fn greet(name: Text) -> Text {
+    match name {
+        "Aria" => "hi aria"
+        _ => "hi"
+    }
+}
+
+fn main() !{io} {
+    print(classify(0))
+    print(classify(1))
+    print(classify(2))
+    print(classify(9))
+    print(word(true))
+    print(word(false))
+    print(greet("Aria"))
+    print(greet("Bo"))
+}

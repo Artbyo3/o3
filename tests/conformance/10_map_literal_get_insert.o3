@@ -1,0 +1,24 @@
+fn main() !{io} {
+    let m = { "hp": 10, "mp": 3 }
+    print(len(m))
+    let hp = match get(m, "hp") {
+        Some(v) => v
+        None => 0
+    }
+    print(hp)
+    let m2 = insert(m, "hp", 4)
+    let hp2 = match get(m2, "hp") {
+        Some(v) => v
+        None => 0
+    }
+    print(hp2)
+    let missing = match get(m, "missing") {
+        Some(v) => v
+        None => 0 - 1
+    }
+    print(missing)
+    let m3 = insert(m2, "sp", 6)
+    print(len(m3))
+    print(keys(m3))
+    print(values(m3))
+}

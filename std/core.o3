@@ -1,0 +1,57 @@
+// Core scalar helpers for O3.
+// Pure helpers only. No effects are declared because none are used.
+
+/// Clamp an Int into the inclusive range from lo to hi.
+/// Callers are expected to pass lo <= hi.
+fn clamp_int(x: Int, lo: Int, hi: Int) -> Int {
+  if x < lo {
+    return lo
+  }
+  if x > hi {
+    return hi
+  }
+  x
+}
+
+/// Clamp a Float into the inclusive range from lo to hi.
+/// Callers are expected to pass lo <= hi.
+fn clamp_float(x: Float, lo: Float, hi: Float) -> Float {
+  if x < lo {
+    return lo
+  }
+  if x > hi {
+    return hi
+  }
+  x
+}
+
+/// Return true when x is even.
+fn is_even(x: Int) -> Bool {
+  x % 2 == 0
+}
+
+/// Return true when x is odd.
+fn is_odd(x: Int) -> Bool {
+  x % 2 != 0
+}
+
+/// Return the absolute value of an Int.
+fn abs_int(x: Int) -> Int {
+  abs(x)
+}
+
+/// Return 1 for positive values, 0 - 1 for negative values, and 0 for zero.
+fn sign_int(x: Int) -> Int {
+  if x > 0 {
+    1
+  } else if x < 0 {
+    0 - 1
+  } else {
+    0
+  }
+}
+
+/// Return the input Int unchanged.
+fn identity_int(x: Int) -> Int {
+  x
+}

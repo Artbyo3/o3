@@ -1,0 +1,23 @@
+// fib: checksum = (sum of fib(i) for i in 0..28) + fib_rec(36).
+// fib(i) here is computed iteratively; fib_rec is the naive recursive
+// version, identical in all three implementations.
+// Same algorithm in bench/python/fib.py and bench/rust/fib.rs.
+// Prints a single checksum line.
+fn fib_rec(n: Int) -> Int {
+    if n < 2 { n } else { fib_rec(n - 1) + fib_rec(n - 2) }
+}
+
+fn main() !{io} {
+    var total = 0
+    var a = 0
+    var b = 1
+    var i = 0
+    while i < 28 {
+        total = total + a
+        let nxt = a + b
+        a = b
+        b = nxt
+        i = i + 1
+    }
+    print(total + fib_rec(36))
+}

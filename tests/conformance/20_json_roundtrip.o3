@@ -1,0 +1,21 @@
+fn main() !{io} {
+    let m = { "hp": 10, "mp": 3 }
+    let text = json_encode(m)
+    print(text)
+    let hp = match json.decode(text) {
+        Ok(v) => match get(v, "hp") {
+            Some(n) => n
+            None => 0
+        }
+        Err(_) => 0
+    }
+    print(hp)
+    let mp = match json.decode(text) {
+        Ok(v) => match get(v, "mp") {
+            Some(n) => n
+            None => 0
+        }
+        Err(_) => 0
+    }
+    print(mp)
+}

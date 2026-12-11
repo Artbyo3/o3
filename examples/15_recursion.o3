@@ -1,0 +1,30 @@
+// Example 15: recursion. fib matches on literal patterns with a
+// wildcard fallback, and factorial uses an if expression whose
+// branches are the base case and the recursive case.
+
+/// Return the nth Fibonacci number by recursion.
+fn fib(n: Int) -> Int {
+  match n {
+    0 => 0,
+    1 => 1,
+    _ => fib(n - 1) + fib(n - 2),
+  }
+}
+
+/// Return n factorial by recursion.
+fn factorial(n: Int) -> Int {
+  if n <= 1 {
+    1
+  } else {
+    n * factorial(n - 1)
+  }
+}
+
+/// Print recursive results.
+fn main() !{io} {
+  print(fib(10))
+  print(factorial(6))
+  for i in range(5) {
+    print(fib(i))
+  }
+}

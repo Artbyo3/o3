@@ -1,0 +1,7 @@
+// Intent: x is an immutable let binding, so assigning to it must FAIL.
+// The diagnostic should point at var as the fix.
+fn main() !{io} {
+    let x = 1
+    x = 2
+    print(x)
+}

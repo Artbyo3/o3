@@ -1,0 +1,288 @@
+/// O3 Party Adventure — NATIVE terminal edition.
+/// A fully interactive console game written in O3 and compiled to a
+/// native executable: ANSI colors, health bars, turn-based choices.
+/// Run it:  o3 build demo/adventure_term.o3 -o demo/adventure_term.exe
+///          .\demo\adventure_term.exe
+/// The battle is seeded (rand.seed(42)) so every run plays the same
+/// monsters — but YOUR choices decide who wins.
+
+type State =
+  | Idle
+  | Walking(speed: Int)
+  | Sleeping
+  | Down
+
+type Character = {
+  name: Text
+  title: Text
+  health: Int
+  max_health: Int
+  attack: Int
+  state: State
+}
+
+/// Repeat a string n times (terminal bar building blocks).
+fn rep(s: Text, n: Int) -> Text {
+  var out = ""
+  var i = 0
+  while i < n {
+    out = out + s
+    i = i + 1
+  }
+  out
+}
+
+fn state_text(s: State) -> Text {
+  match s {
+    Idle => "Idle"
+    Walking(speed) => "Walking {speed}"
+    Sleeping => "Sleeping"
+    Down => "Down"
+  }
+}
+
+/// A 12-cell health bar, colored by fraction remaining.
+fn hp_bar(c: Character) -> Text {
+  let cells = 12
+  let filled = (c.health * cells) / c.max_health
+  let empty = cells - filled
+  let color = if c.health <= 0 {
+    "\u001b[90m"
+  } else if c.health * 3 < c.max_health {
+    "\u001b[31m"
+  } else if c.health * 2 < c.max_health {
+    "\u001b[33m"
+  } else {
+    "\u001b[32m"
+  }
+  color + rep("█", filled) + "\u001b[90m" + rep("░", empty) + "\u001b[0m"
+}
+
+fn show_one(c: Character) !{io} {
+  if c.health > 0 {
+    print("  \u001b[1m{c.name}\u001b[0m {c.title} · {state_text(c.state)}")
+  } else {
+    print("  \u001b[90m{c.name} · {c.title} · Down\u001b[0m")
+  }
+  print("    {hp_bar(c)} {c.health}/{c.max_health} HP")
+}
+
+fn show_board(party: List<Character>, monsters: List<Character>) !{io} {
+  print("\u001b[36m╔══════════════════════════════════════════════╗\u001b[0m")
+  print("\u001b[36m║                 \u001b[1m⚔  THE BATTLE  ⚔\u001b[0m                 \u001b[36m║\u001b[0m")
+  print("\u001b[36m╚══════════════════════════════════════════════╝\u001b[0m")
+  print("\u001b[1m🛡️  HEROES\u001b[0m")
+  for c in party { show_one(c) }
+  print("\u001b[1m🐉 MONSTERS\u001b[0m")
+  for c in monsters { show_one(c) }
+  print("")
+}
+
+fn alive_count(cs: List<Character>) -> Int {
+  var n = 0
+  for c in cs {
+    if c.health > 0 { n = n + 1 }
+  }
+  n
+}
+
+/// Index of the weakest living monster, or -1 when none remain.
+fn weakest_monster(monsters: List<Character>) -> Int {
+  var best = 0 - 1
+  var best_hp = 999999
+  var i = 0
+  while i < len(monsters) {
+    let m = monsters[i]
+    if m.health > 0 && m.health < best_hp {
+      best = i
+      best_hp = m.health
+    }
+    i = i + 1
+  }
+  best
+}
+
+/// Index of the most injured living hero (largest HP deficit), or -1.
+fn weakest_hero(party: List<Character>) -> Int {
+  var best = 0 - 1
+  var best_deficit = 0 - 1
+  var i = 0
+  while i < len(party) {
+    let h = party[i]
+    let deficit = h.max_health - h.health
+    if h.health > 0 && deficit > best_deficit {
+      best = i
+      best_deficit = deficit
+    }
+    i = i + 1
+  }
+  best
+}
+
+/// A living hero at random (for monster attacks).
+fn random_hero(party: List<Character>) -> Int !{rand} {
+  var idx = 0 - 1
+  var tries = 0
+  while tries < 12 && idx < 0 {
+    let pick = rand.int(len(party))
+    if party[pick].health > 0 { idx = pick }
+    tries = tries + 1
+  }
+  if idx < 0 { weakest_hero(party) } else { idx }
+}
+
+fn hurt(c: Character, dmg: Int) -> Character {
+  let hp = c.health - dmg
+  if hp <= 0 {
+    { ...c, health: 0, state: Down }
+  } else {
+    { ...c, health: hp }
+  }
+}
+
+fn mend(c: Character, amt: Int) -> Character {
+  let hp = min(c.health + amt, c.max_health)
+  { ...c, health: hp }
+}
+
+fn fresh_party() -> List<Character> {
+  [
+    Character { name: "Aria", title: "Knight", health: 48, max_health: 48, attack: 9, state: Idle },
+    Character { name: "Bram", title: "Rogue", health: 36, max_health: 36, attack: 13, state: Idle },
+    Character { name: "Mira", title: "Cleric", health: 34, max_health: 34, attack: 6, state: Idle },
+    Character { name: "Theo", title: "Mage", health: 30, max_health: 30, attack: 15, state: Idle }
+  ]
+}
+
+fn fresh_monsters() -> List<Character> {
+  [
+    Character { name: "Goblin", title: "Sneak", health: 32, max_health: 32, attack: 7, state: Sleeping },
+    Character { name: "Dire Wolf", title: "Beast", health: 40, max_health: 40, attack: 10, state: Walking(3) },
+    Character { name: "Ogre", title: "Brute", health: 62, max_health: 62, attack: 12, state: Idle }
+  ]
+}
+
+fn prompt_choice(hero: Character) -> Text !{io} {
+  print("\u001b[1m{hero.name}\u001b[0m, your move: (a)ttack   (h)eal weakest   (r)est")
+  print("> ")
+  read_line()
+}
+
+type TurnResult = {
+  party: List<Character>
+  monsters: List<Character>
+}
+
+fn hero_turn(party: List<Character>, monsters: List<Character>, i: Int) -> TurnResult !{io, rand} {
+  let hero = party[i]
+  var new_party = party
+  var new_monsters = monsters
+  if hero.state == Sleeping {
+    print("  {hero.name} wakes up, groggy, and loses the turn.")
+    new_party = set_at(new_party, i, { ...hero, state: Walking(2) })
+  } else {
+    let choice = prompt_choice(hero)
+    if choice == "h" {
+      let t = weakest_hero(new_party)
+      if t >= 0 {
+        let healed = mend(new_party[t], 10 + rand.int(6))
+        let amt = healed.health - new_party[t].health
+        new_party = set_at(new_party, t, { ...healed, state: Walking(2) })
+        print("  \u001b[32m{hero.name} mends {new_party[t].name} for {amt} HP.\u001b[0m")
+      }
+    } else if choice == "r" {
+      let rested = mend(hero, 5)
+      new_party = set_at(new_party, i, { ...rested, state: Sleeping })
+      print("  {hero.name} rests and recovers. Zzz…")
+    } else {
+      let t = weakest_monster(new_monsters)
+      if t >= 0 {
+        let target = new_monsters[t]
+        let dmg = hero.attack + rand.int(6)
+        let struck = hurt(target, dmg)
+        new_monsters = set_at(new_monsters, t, struck)
+        if struck.health <= 0 {
+          print("  \u001b[31m{hero.name} hits {target.name} for {dmg} — {target.name} falls!\u001b[0m")
+        } else {
+          print("  \u001b[31m{hero.name} hits {target.name} for {dmg} damage.\u001b[0m")
+        }
+        new_party = set_at(new_party, i, { ...hero, state: Walking(3) })
+      }
+    }
+  }
+  TurnResult { party: new_party, monsters: new_monsters }
+}
+
+fn monster_turn(party: List<Character>, monsters: List<Character>, j: Int) -> List<Character> !{io, rand} {
+  var new_party = party
+  let m = monsters[j]
+  if m.health > 0 {
+    if m.state == Sleeping {
+      print("  {m.name} snores on, unaware of the battle.")
+    } else {
+      let t = random_hero(new_party)
+      if t >= 0 {
+        let target = new_party[t]
+        let dmg = m.attack + rand.int(5)
+        let struck = hurt(target, dmg)
+        new_party = set_at(new_party, t, struck)
+        if struck.health <= 0 {
+          print("  \u001b[35m{m.name} mauls {target.name} for {dmg} — {target.name} is down!\u001b[0m")
+        } else {
+          print("  \u001b[35m{m.name} mauls {target.name} for {dmg} damage.\u001b[0m")
+        }
+      }
+    }
+  }
+  new_party
+}
+
+fn run_battle() -> Bool !{io, rand} {
+  var party = fresh_party()
+  var monsters = fresh_monsters()
+  var turns = 0
+  print("\u001b[2J\u001b[H")
+  print("\u001b[1m\u001b[36m⚔️  O3 PARTY ADVENTURE — native terminal edition  ⚔️\u001b[0m")
+  print("Four heroes. Three monsters. One seeded fate. Your choices decide.")
+  print("")
+  while alive_count(monsters) > 0 && alive_count(party) > 0 && turns < 200 {
+    show_board(party, monsters)
+    var i = 0
+    while i < len(party) {
+      if party[i].health > 0 && alive_count(monsters) > 0 {
+        let r = hero_turn(party, monsters, i)
+        party = r.party
+        monsters = r.monsters
+      }
+      i = i + 1
+    }
+    // Monsters act (party threaded through)
+    var j = 0
+    while j < len(monsters) {
+      if alive_count(party) > 0 {
+        party = monster_turn(party, monsters, j)
+      }
+      j = j + 1
+    }
+    turns = turns + 1
+  }
+  show_board(party, monsters)
+  turns < 200 && alive_count(monsters) == 0
+}
+
+fn main() !{io, rand} {
+  rand.seed(42)
+  var again = true
+  while again {
+    let won = run_battle()
+    if won {
+      print("\u001b[1m\u001b[32m🏆 VICTORY! The party wins the day!\u001b[0m")
+    } else {
+      print("\u001b[1m\u001b[31m💀 DEFEAT… the monsters prevail this time.\u001b[0m")
+    }
+    print("Play again? [y/n] > ")
+    let ans = read_line()
+    again = ans == "y"
+  }
+  print("Thanks for playing! (Built with O3 — compiled to a native executable.)")
+}

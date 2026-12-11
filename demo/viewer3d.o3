@@ -1,0 +1,525 @@
+/// O3 Mesh Inspector — a native-window 3D model viewer/inspector in O3.
+/// Loads real .obj files from disk (own parser, fan triangulation,
+/// negative-index support), auto-centers/scales them, and renders with
+/// the software rasterizer approach from demo/spin3d.o3: rotation,
+/// perspective projection, flat shading, painter-sorted triangles.
+///
+///   o3 build demo/viewer3d.o3 -o demo/viewer3d.exe
+///   .\demo\viewer3d.exe     (run from the repo root)
+///
+/// Controls: drag mouse to orbit · W/S zoom · 1/2/3 load rocket/house/cube ·
+/// C wireframe · SPACE pause spin · R reload current file ·
+/// E export model as O3 source (demo/exported_scene.o3) · ESC quit.
+type Vec3 = {
+  x: Float,
+  y: Float,
+  z: Float,
+}
+
+type Model = {
+  name: Text,
+  path: Text,
+  verts: List<Vec3>,
+  faces: List<List<Int>>,
+  color: Int,
+  center: Vec3,
+  scale: Float,
+  bx: Float,
+  by: Float,
+  bz: Float,
+  err: Text,
+}
+
+fn rgb(r: Int, g: Int, b: Int) -> Int { r * 65536 + g * 256 + b }
+
+fn v3(x: Float, y: Float, z: Float) -> Vec3 { Vec3 { x: x, y: y, z: z } }
+
+/// Parse a Float token; any failure becomes 0.0 (robust OBJ subset).
+fn pf(s: Text) -> Float {
+  match parse_float(s) {
+    Ok(v) => v,
+    Err(_) => 0.0,
+  }
+}
+
+/// Parse an Int token; any failure becomes 0.
+fn pi(s: Text) -> Int {
+  match parse_int(s) {
+    Ok(v) => v,
+    Err(_) => 0,
+  }
+}
+
+/// Round to 2 decimals for display, e.g. 5.15.
+fn f2(x: Float) -> Text { to_text(to_float(floor(x * 100.0)) / 100.0) }
+
+fn basename(path: Text) -> Text {
+  let parts = split(path, "/")
+  var nm = path
+  var i = 0
+  while i < len(parts) {
+    if len(parts[i]) > 0 {
+      nm = parts[i]
+    }
+    i = i + 1
+  }
+  nm
+}
+
+fn color_for_path(path: Text) -> Int { if path == "demo/models/rocket.obj" { rgb(249, 115, 80) } else if path == "demo/models/house.obj" { rgb(96, 200, 140) } else if path == "demo/models/cube.obj" { rgb(56, 189, 248) } else { rgb(170, 180, 200) } }
+
+fn cube_verts() -> List<Vec3> { [v3(-1.0, -1.0, -1.0), v3(1.0, -1.0, -1.0), v3(1.0, 1.0, -1.0), v3(-1.0, 1.0, -1.0), v3(-1.0, -1.0, 1.0), v3(1.0, -1.0, 1.0), v3(1.0, 1.0, 1.0), v3(-1.0, 1.0, 1.0)] }
+
+fn cube_faces() -> List<List<Int>> { [[0, 1, 2], [0, 2, 3], [5, 4, 7], [5, 7, 6], [4, 0, 3], [4, 3, 7], [1, 5, 6], [1, 6, 2], [3, 2, 6], [3, 6, 7], [4, 5, 1], [4, 1, 0]] }
+
+/// Build a Model record, computing bounds/center/scale from raw verts.
+/// Normalization is applied at render time: p' = (p - center) * scale,
+/// with scale = 2.2 / max_extent so the largest dimension spans 2.2 units.
+fn make_model(name: Text, path: Text, verts: List<Vec3>, faces: List<List<Int>>, color: Int, err: Text) -> Model {
+  var minx = 0.0
+  var miny = 0.0
+  var minz = 0.0
+  var maxx = 0.0
+  var maxy = 0.0
+  var maxz = 0.0
+  if len(verts) > 0 {
+    minx = verts[0].x
+    miny = verts[0].y
+    minz = verts[0].z
+    maxx = verts[0].x
+    maxy = verts[0].y
+    maxz = verts[0].z
+    var i = 1
+    while i < len(verts) {
+      let p = verts[i]
+      if p.x < minx {
+        minx = p.x
+      }
+      if p.x > maxx {
+        maxx = p.x
+      }
+      if p.y < miny {
+        miny = p.y
+      }
+      if p.y > maxy {
+        maxy = p.y
+      }
+      if p.z < minz {
+        minz = p.z
+      }
+      if p.z > maxz {
+        maxz = p.z
+      }
+      i = i + 1
+    }
+  }
+  let bx = maxx - minx
+  let by = maxy - miny
+  let bz = maxz - minz
+  let extent = max(bx, max(by, bz))
+  var scale = 1.0
+  if extent > 0.0001 {
+    scale = 2.2 / extent
+  }
+  Model { name: name, path: path, verts: verts, faces: faces, color: color, center: v3((minx + maxx) / 2.0, (miny + maxy) / 2.0, (minz + maxz) / 2.0), scale: scale, bx: bx, by: by, bz: bz, err: err }
+}
+
+fn placeholder_model(path: Text, err: Text) -> Model { make_model("placeholder cube", path, cube_verts(), cube_faces(), rgb(170, 180, 200), err) }
+
+/// Parse OBJ text: `v x y z` vertices and `f a b c ...` faces.
+/// Face tokens may be `v`, `v/vt`, `v//vn` or `v/vt/vn`; only the vertex
+/// index (before the first `/`) is used. Indices are 1-based, and negative
+/// indices are relative to the vertices seen so far (-1 = most recent).
+/// Polygons are fan-triangulated. Blank lines, `#` comments, `vn`/`vt`/
+/// `o`/`g`/`s`/`mtllib`/`usemtl` lines are ignored; stray `\r` (CRLF
+/// files) and tabs are trimmed/split away token-wise.
+fn parse_obj(text: Text, path: Text) -> Model {
+  var verts: List<Vec3> = []
+  var faces: List<List<Int>> = []
+  let lines = split(text, "\n")
+  var li = 0
+  while li < len(lines) {
+    let line = trim(lines[li])
+    if len(line) > 0 && !starts_with(line, "#") {
+      var clean: List<Text> = []
+      let toks = split(line, " ")
+      var ti = 0
+      while ti < len(toks) {
+        let pieces = split(trim(toks[ti]), "\t")
+        var pj = 0
+        while pj < len(pieces) {
+          let piece = trim(pieces[pj])
+          if len(piece) > 0 {
+            clean = push(clean, piece)
+          }
+          pj = pj + 1
+        }
+        ti = ti + 1
+      }
+      if len(clean) >= 4 && clean[0] == "v" {
+        verts = push(verts, v3(pf(clean[1]), pf(clean[2]), pf(clean[3])))
+      } else if len(clean) >= 4 && clean[0] == "f" {
+        var idxs: List<Int> = []
+        var valid = true
+        var fi = 1
+        while fi < len(clean) {
+          let parts = split(clean[fi], "/")
+          let raw = pi(trim(parts[0]))
+          var actual = 0
+          if raw > 0 {
+            actual = raw - 1
+          } else if raw < 0 {
+            actual = len(verts) + raw
+          } else {
+            valid = false
+          }
+          if actual < 0 || actual >= len(verts) {
+            valid = false
+          } else {
+            idxs = push(idxs, actual)
+          }
+          fi = fi + 1
+        }
+        if valid && len(idxs) >= 3 {
+          var k = 1
+          while k + 1 < len(idxs) {
+            faces = push(faces, [idxs[0], idxs[k], idxs[k + 1]])
+            k = k + 1
+          }
+        }
+      }
+    }
+    li = li + 1
+  }
+  let color = color_for_path(path)
+  let nm = basename(path)
+  if len(verts) == 0 { placeholder_model(path, "error: no vertices found in " + path) } else if len(faces) == 0 { make_model(nm, path, verts, faces, color, "error: no faces found in " + path) } else { make_model(nm, path, verts, faces, color, "") }
+}
+
+/// Read and parse a file; on any failure return a placeholder cube whose
+/// `err` field describes the problem (callers keep the previous model).
+fn load_fresh(path: Text) -> Model !{io} {
+  match fs.read_text(path) {
+    Ok(text) => parse_obj(text, path),
+    Err(_) => placeholder_model(path, "error: cannot read " + path),
+  }
+}
+
+fn rot_y(p: Vec3, a: Float) -> Vec3 {
+  let c = cos(a)
+  let s = sin(a)
+  v3(p.x * c + p.z * s, p.y, 0.0 - p.x * s + p.z * c)
+}
+
+fn rot_x(p: Vec3, a: Float) -> Vec3 {
+  let c = cos(a)
+  let s = sin(a)
+  v3(p.x, p.y * c - p.z * s, p.y * s + p.z * c)
+}
+
+fn rotate_p(p: Vec3, yaw: Float, pitch: Float) -> Vec3 { rot_x(rot_y(p, yaw), pitch) }
+
+fn project_p(p: Vec3, dist: Float) -> Vec3 {
+  let s = 430.0 / (p.z + dist)
+  v3(400.0 + p.x * s, 305.0 - p.y * s, p.z)
+}
+
+fn face_normal(a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
+  let ux = b.x - a.x
+  let uy = b.y - a.y
+  let uz = b.z - a.z
+  let vx = c.x - a.x
+  let vy = c.y - a.y
+  let vz = c.z - a.z
+  v3(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)
+}
+
+fn shade_color(base: Int, intensity: Float) -> Int {
+  let r = base / 65536
+  let g = base / 256 % 256
+  let b = base % 256
+  let k = max(0.0, min(1.0, intensity))
+  rgb(to_int(to_float(r) * k), to_int(to_float(g) * k), to_int(to_float(b) * k))
+}
+
+fn draw_grid(yaw: Float, pitch: Float, dist: Float) !{io} {
+  let col = rgb(30, 48, 92)
+  var a = -2
+  while a <= 2 {
+    let fa = to_float(a)
+    let x1 = project_p(rotate_p(v3(fa, -1.25, -2.0), yaw, pitch), dist)
+    let x2 = project_p(rotate_p(v3(fa, -1.25, 2.0), yaw, pitch), dist)
+    gui_line(to_int(x1.x), to_int(x1.y), to_int(x2.x), to_int(x2.y), col)
+    let z1 = project_p(rotate_p(v3(-2.0, -1.25, fa), yaw, pitch), dist)
+    let z2 = project_p(rotate_p(v3(2.0, -1.25, fa), yaw, pitch), dist)
+    gui_line(to_int(z1.x), to_int(z1.y), to_int(z2.x), to_int(z2.y), col)
+    a = a + 1
+  }
+}
+
+fn draw_scene(model: Model, yaw: Float, pitch: Float, dist: Float, wire: Bool) !{io} {
+  draw_grid(yaw, pitch, dist)
+  var proj: List<Vec3> = []
+  var rot: List<Vec3> = []
+  var i = 0
+  while i < len(model.verts) {
+    let p = model.verts[i]
+    let norm = v3((p.x - model.center.x) * model.scale, (p.y - model.center.y) * model.scale, (p.z - model.center.z) * model.scale)
+    let r = rotate_p(norm, yaw, pitch)
+    rot = push(rot, r)
+    proj = push(proj, project_p(r, dist))
+    i = i + 1
+  }
+  let order = reverse(sort_by(model.faces, fn(f: List<Int>) { (proj[f[0]].z + proj[f[1]].z + proj[f[2]].z) / 3.0 }))
+  let light_x = -0.45
+  let light_y = 0.75
+  let light_z = -0.55
+  var fi = 0
+  while fi < len(order) {
+    let f = order[fi]
+    let a = rot[f[0]]
+    let b = rot[f[1]]
+    let c = rot[f[2]]
+    let n = face_normal(a, b, c)
+    let dot = n.x * light_x + n.y * light_y + n.z * light_z
+    let len_n = sqrt(n.x * n.x + n.y * n.y + n.z * n.z)
+    var intensity = 0.5
+    if len_n > 0.0001 {
+      intensity = 0.38 + 0.62 * abs(dot / len_n)
+    }
+    let vary = 0.82 + to_float(fi * 37 % 36) / 100.0
+    let col = shade_color(model.color, intensity * vary)
+    let pa = proj[f[0]]
+    let pb = proj[f[1]]
+    let pc = proj[f[2]]
+    if wire {
+      let wc = shade_color(rgb(180, 240, 255), intensity)
+      gui_line(to_int(pa.x), to_int(pa.y), to_int(pb.x), to_int(pb.y), wc)
+      gui_line(to_int(pb.x), to_int(pb.y), to_int(pc.x), to_int(pc.y), wc)
+      gui_line(to_int(pc.x), to_int(pc.y), to_int(pa.x), to_int(pa.y), wc)
+    } else { gui_tri(to_int(pa.x), to_int(pa.y), to_int(pb.x), to_int(pb.y), to_int(pc.x), to_int(pc.y), col) }
+    fi = fi + 1
+  }
+}
+
+/// Generate a small standalone O3 program embedding the current model's
+/// verts/faces as list literals (raw, un-normalized coordinates).
+/// Literal braces are written as \u007b/\u007d so they are not read as
+/// string interpolation in this source file.
+fn build_export(model: Model) -> Text {
+  let nv = len(model.verts)
+  let nf = len(model.faces)
+  var body = "    "
+  var i = 0
+  while i < nv {
+    let p = model.verts[i]
+    if i > 0 {
+      body = body + ",\n    "
+    }
+    body = body + "v3({p.x}, {p.y}, {p.z})"
+    i = i + 1
+  }
+  var fbody = "    "
+  var j = 0
+  while j < nf {
+    let f = model.faces[j]
+    if j > 0 {
+      fbody = fbody + ",\n    "
+    }
+    fbody = fbody + "[{f[0]}, {f[1]}, {f[2]}]"
+    j = j + 1
+  }
+  var s = "/// Exported by O3 Mesh Inspector (demo/viewer3d.o3, E key).\n"
+  s = s + "/// Source model: {model.path} ({nv} verts, {nf} triangulated faces).\n"
+  s = s + "/// Raw coordinates, exactly as parsed from the .obj file.\n"
+  s = s + "type Vec3 = \u007b x: Float, y: Float, z: Float \u007d\n\n"
+  s = s + "fn v3(x: Float, y: Float, z: Float) -> Vec3 \u007b Vec3 \u007b x: x, y: y, z: z \u007d \u007d\n\n"
+  s = s + "fn exported_verts() -> List<Vec3> \u007b\n  [\n{body}\n  ]\n\u007d\n\n"
+  s = s + "fn exported_faces() -> List<List<Int>> \u007b\n  [\n{fbody}\n  ]\n\u007d\n\n"
+  s = s + "fn main() !\u007bio\u007d \u007b\n"
+  s = s + "  print(\"O3 Mesh Inspector export: \u007blen(exported_verts())\u007d verts, \u007blen(exported_faces())\u007d faces\")\n"
+  s = s + "\u007d\n"
+  s
+}
+
+fn main() !{io, time} {
+  if gui_open("O3 Mesh Inspector — .obj viewer/inspector", 800, 600) {
+    var model = load_fresh("demo/models/rocket.obj")
+    var current_path = "demo/models/rocket.obj"
+    var yaw = 0.6
+    var pitch = 0.35
+    var dist = 4.8
+    var t = 0.0
+    var wire = false
+    var paused = false
+    var status = ""
+    var msg_until = 0.0
+    if len(model.err) > 0 {
+      status = model.err
+      msg_until = 4.0
+    }
+    var space_prev = false
+    var c_prev = false
+    var e_prev = false
+    var r_prev = false
+    var k1_prev = false
+    var k2_prev = false
+    var k3_prev = false
+    var prev_mx = 0
+    var prev_my = 0
+    var have_prev = false
+    var last = time.now()
+    var running = true
+    while running {
+      if gui_begin(rgb(8, 10, 24)) {
+        let now = time.now()
+        var dt = to_float(now - last) / 1000.0
+        last = now
+        if dt > 0.05 {
+          dt = 0.05
+        }
+        if dt < 0.0 {
+          dt = 0.0
+        }
+        t = t + dt
+        let mouse = gui_mouse()
+        let dragging = mouse[2] == 1
+        if !paused && !dragging {
+          yaw = yaw + dt * 0.75
+        }
+        if gui_key(87) {
+          dist = dist - dt * 3.0
+        }
+        if gui_key(83) {
+          dist = dist + dt * 3.0
+        }
+        if dist < 4.0 {
+          dist = 4.0
+        }
+        if dist > 12.0 {
+          dist = 12.0
+        }
+        let k1_now = gui_key(49)
+        if k1_now && !k1_prev {
+          let nm = load_fresh("demo/models/rocket.obj")
+          if len(nm.err) == 0 {
+            model = nm
+            current_path = "demo/models/rocket.obj"
+            status = "loaded demo/models/rocket.obj"
+          } else {
+            status = nm.err
+          }
+          msg_until = t + 3.0
+        }
+        k1_prev = k1_now
+        let k2_now = gui_key(50)
+        if k2_now && !k2_prev {
+          let nm = load_fresh("demo/models/house.obj")
+          if len(nm.err) == 0 {
+            model = nm
+            current_path = "demo/models/house.obj"
+            status = "loaded demo/models/house.obj"
+          } else {
+            status = nm.err
+          }
+          msg_until = t + 3.0
+        }
+        k2_prev = k2_now
+        let k3_now = gui_key(51)
+        if k3_now && !k3_prev {
+          let nm = load_fresh("demo/models/cube.obj")
+          if len(nm.err) == 0 {
+            model = nm
+            current_path = "demo/models/cube.obj"
+            status = "loaded demo/models/cube.obj"
+          } else {
+            status = nm.err
+          }
+          msg_until = t + 3.0
+        }
+        k3_prev = k3_now
+        let r_now = gui_key(82)
+        if r_now && !r_prev {
+          let nm = load_fresh(current_path)
+          if len(nm.err) == 0 {
+            model = nm
+            status = "reloaded " + current_path
+          } else {
+            status = nm.err
+          }
+          msg_until = t + 3.0
+        }
+        r_prev = r_now
+        let e_now = gui_key(69)
+        if e_now && !e_prev {
+          let content = build_export(model)
+          status = match fs.write_text("demo/exported_scene.o3", content) {
+            Ok(_) => "exported demo/exported_scene.o3",
+            Err(e) => "export FAILED: {e}",
+          }
+          msg_until = t + 4.0
+        }
+        e_prev = e_now
+        let space_now = gui_key(32)
+        if space_now && !space_prev {
+          paused = !paused
+        }
+        space_prev = space_now
+        let c_now = gui_key(67)
+        if c_now && !c_prev {
+          wire = !wire
+        }
+        c_prev = c_now
+        if gui_key(27) {
+          running = false
+        }
+        if dragging && have_prev {
+          yaw = yaw + to_float(mouse[0] - prev_mx) * 0.008
+          pitch = pitch + to_float(mouse[1] - prev_my) * 0.008
+          if pitch > 1.35 {
+            pitch = 1.35
+          }
+          if pitch < -1.35 {
+            pitch = -1.35
+          }
+        }
+        prev_mx = mouse[0]
+        prev_my = mouse[1]
+        have_prev = true
+        draw_scene(model, yaw, pitch, dist, wire)
+        var mode_text = "SOLID"
+        if wire {
+          mode_text = "WIREFRAME"
+        }
+        var paused_text = ""
+        if paused {
+          paused_text = " · PAUSED"
+        }
+        let nv = len(model.verts)
+        let nf = len(model.faces)
+        let title_text = "O3 MESH INSPECTOR · {model.name}"
+        let stats_text = "verts {nv} · faces {nf} · {model.path}"
+        let bounds_text = "bounds {f2(model.bx)} x {f2(model.by)} x {f2(model.bz)} (original units, normalized for display)"
+        let dist_text = "dist {f2(dist)}{paused_text}"
+        gui_text(16, 12, title_text, rgb(240, 244, 255), 24)
+        gui_text(560, 14, mode_text, rgb(255, 213, 79), 20)
+        gui_text(640, 42, dist_text, rgb(150, 170, 230), 17)
+        gui_text(16, 48, stats_text, rgb(200, 215, 255), 18)
+        gui_text(16, 74, bounds_text, rgb(150, 170, 230), 17)
+        if len(model.err) > 0 { gui_text(16, 100, model.err, rgb(255, 110, 110), 17) }
+        if t < msg_until { gui_text(16, 126, status, rgb(110, 255, 170), 18) }
+        gui_text(16, 540, "drag: orbit · W/S: zoom · 1/2/3: load model · C: wireframe · SPACE: pause", rgb(150, 170, 230), 15)
+        gui_text(16, 564, "R: reload file · E: export demo/exported_scene.o3 · ESC: quit", rgb(150, 170, 230), 15)
+        gui_end()
+        gui_delay(8)
+      } else {
+        running = false
+      }
+    }
+    gui_close()
+    true
+  } else {
+    print("GUI unavailable: build with `o3 build` for the native window (the VM/interpreter have no GUI).")
+    false
+  }
+}

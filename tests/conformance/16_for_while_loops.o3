@@ -1,0 +1,17 @@
+fn main() !{io} {
+    var total = 0
+    for i in 0..5 {
+        total = total + i
+    }
+    print(total)
+    var n = 3
+    var acc = 1
+    while n > 0 {
+        acc = acc * n
+        n = n - 1
+    }
+    print(acc)
+    for x in [10, 20, 30] {
+        print(x)
+    }
+}

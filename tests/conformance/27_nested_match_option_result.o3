@@ -1,0 +1,36 @@
+fn classify_first(text: Text) -> Text {
+    let r = parse_int(text)
+    match r {
+        Ok(n) => match first([n, n * 10]) {
+            Some(v) => to_text(v)
+            None => "none"
+        }
+        Err(_) => "err"
+    }
+}
+
+fn main() !{io} {
+    print(classify_first("12"))
+    print(classify_first("x"))
+    let nested = Some(Ok(21))
+    let doubled = match nested {
+        Some(Ok(v)) => v * 2
+        Some(Err(_)) => 0
+        None => 0
+    }
+    print(doubled)
+    let wrapped_bad = Some(parse_int("bad"))
+    let label_bad = match wrapped_bad {
+        Some(Ok(v)) => "ok"
+        Some(Err(_)) => "err"
+        None => "none"
+    }
+    print(label_bad)
+    let wrapped_good = Some(parse_int("5"))
+    let label_good = match wrapped_good {
+        Some(Ok(v)) => "ok"
+        Some(Err(_)) => "err"
+        None => "none"
+    }
+    print(label_good)
+}

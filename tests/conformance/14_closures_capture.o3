@@ -1,0 +1,11 @@
+fn main() !{io} {
+    let bonus = 5
+    let xs = [1, 2, 3]
+    let add_bonus = fn(x: Int) -> Int { x + bonus }
+    let ys = map(xs, add_bonus)
+    print(ys)
+    let factor = 10
+    let zs = xs |> map(fn(x: Int) -> Int { x * factor })
+    print(zs)
+    print(sum(zs))
+}

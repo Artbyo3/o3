@@ -1,0 +1,259 @@
+/// O3 Spin 3D — a native-window 3D demo, renderer written entirely in O3.
+/// Software rasterizer in O3: parametric torus / cube / pyramid, rotation,
+/// perspective projection, flat shading by face normal, painter-sorted
+/// filled triangles (gui_tri), wireframe mode, orbit camera (drag mouse).
+///
+///   o3 build demo/spin3d.o3 -o demo/spin3d.exe
+///   .\demo\spin3d.exe
+///
+/// Controls: drag mouse to orbit · W/S zoom · 1/2/3 switch shape ·
+/// C wireframe · SPACE pause spin · ESC quit.
+
+type Vec3 = { x: Float, y: Float, z: Float }
+
+type Scene = {
+  verts: List<Vec3>
+  faces: List<List<Int>>
+  color: Int
+  label: Text
+}
+
+fn rgb(r: Int, g: Int, b: Int) -> Int { r * 65536 + g * 256 + b }
+
+fn v3(x: Float, y: Float, z: Float) -> Vec3 { Vec3 { x: x, y: y, z: z } }
+
+fn rot_y(p: Vec3, a: Float) -> Vec3 {
+  let c = cos(a)
+  let s = sin(a)
+  v3(p.x * c + p.z * s, p.y, 0.0 - p.x * s + p.z * c)
+}
+
+fn rot_x(p: Vec3, a: Float) -> Vec3 {
+  let c = cos(a)
+  let s = sin(a)
+  v3(p.x, p.y * c - p.z * s, p.y * s + p.z * c)
+}
+
+fn rotate_p(p: Vec3, yaw: Float, pitch: Float) -> Vec3 {
+  rot_x(rot_y(p, yaw), pitch)
+}
+
+fn project_p(p: Vec3, dist: Float) -> Vec3 {
+  let s = 430.0 / (p.z + dist)
+  v3(400.0 + p.x * s, 290.0 - p.y * s, p.z)
+}
+
+fn cube_scene() -> Scene {
+  let verts = [
+    v3(-1.0, -1.0, -1.0), v3(1.0, -1.0, -1.0), v3(1.0, 1.0, -1.0), v3(-1.0, 1.0, -1.0),
+    v3(-1.0, -1.0, 1.0), v3(1.0, -1.0, 1.0), v3(1.0, 1.0, 1.0), v3(-1.0, 1.0, 1.0)
+  ]
+  let faces = [
+    [0, 1, 2], [0, 2, 3], [5, 4, 7], [5, 7, 6], [4, 0, 3], [4, 3, 7],
+    [1, 5, 6], [1, 6, 2], [3, 2, 6], [3, 6, 7], [4, 5, 1], [4, 1, 0]
+  ]
+  Scene { verts: verts, faces: faces, color: rgb(56, 189, 248), label: "CUBE" }
+}
+
+fn pyramid_scene() -> Scene {
+  let verts = [
+    v3(0.0, 1.5, 0.0), v3(-1.3, -1.0, -1.3), v3(1.3, -1.0, -1.3), v3(1.3, -1.0, 1.3), v3(-1.3, -1.0, 1.3)
+  ]
+  let faces = [
+    [0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [1, 2, 3], [1, 3, 4]
+  ]
+  Scene { verts: verts, faces: faces, color: rgb(251, 146, 60), label: "PYRAMID" }
+}
+
+fn torus_scene() -> Scene {
+  let pi = 3.14159265
+  let nu = 28
+  let nv = 14
+  let big_r = 1.35
+  let small_r = 0.55
+  var verts: List<Vec3> = []
+  var i = 0
+  while i < nu {
+    let u = 2.0 * pi * to_float(i) / to_float(nu)
+    var j = 0
+    while j < nv {
+      let w = 2.0 * pi * to_float(j) / to_float(nv)
+      let ring = big_r + small_r * cos(w)
+      verts = push(verts, v3(ring * cos(u), small_r * sin(w), ring * sin(u)))
+      j = j + 1
+    }
+    i = i + 1
+  }
+  var faces: List<List<Int>> = []
+  var a = 0
+  while a < nu {
+    let a2 = (a + 1) % nu
+    var b = 0
+    while b < nv {
+      let b2 = (b + 1) % nv
+      let i00 = a * nv + b
+      let i10 = a2 * nv + b
+      let i01 = a * nv + b2
+      let i11 = a2 * nv + b2
+      faces = push(faces, [i00, i10, i11])
+      faces = push(faces, [i00, i11, i01])
+      b = b + 1
+    }
+    a = a + 1
+  }
+  Scene { verts: verts, faces: faces, color: rgb(216, 98, 242), label: "TORUS" }
+}
+
+fn face_normal(a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
+  let ux = b.x - a.x
+  let uy = b.y - a.y
+  let uz = b.z - a.z
+  let vx = c.x - a.x
+  let vy = c.y - a.y
+  let vz = c.z - a.z
+  v3(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)
+}
+
+fn shade_color(base: Int, intensity: Float) -> Int {
+  let r = base / 65536
+  let g = (base / 256) % 256
+  let b = base % 256
+  let k = max(0.0, min(1.0, intensity))
+  rgb(to_int(to_float(r) * k), to_int(to_float(g) * k), to_int(to_float(b) * k))
+}
+
+fn draw_grid(yaw: Float, pitch: Float, dist: Float) !{io} {
+  let col = rgb(35, 55, 105)
+  var a = -5
+  while a <= 5 {
+    let x1 = project_p(rotate_p(v3(to_float(a), -2.2, -5.0), yaw, pitch), dist)
+    let x2 = project_p(rotate_p(v3(to_float(a), -2.2, 5.0), yaw, pitch), dist)
+    gui_line(to_int(x1.x), to_int(x1.y), to_int(x2.x), to_int(x2.y), col)
+    let z1 = project_p(rotate_p(v3(-5.0, -2.2, to_float(a)), yaw, pitch), dist)
+    let z2 = project_p(rotate_p(v3(5.0, -2.2, to_float(a)), yaw, pitch), dist)
+    gui_line(to_int(z1.x), to_int(z1.y), to_int(z2.x), to_int(z2.y), col)
+    a = a + 1
+  }
+}
+
+fn draw_scene(scene: Scene, yaw: Float, pitch: Float, dist: Float, t: Float, wire: Bool) !{io} {
+  draw_grid(yaw, pitch, dist)
+  let bob = sin(t * 1.3) * 0.18
+  var proj: List<Vec3> = []
+  var rot: List<Vec3> = []
+  var i = 0
+  while i < len(scene.verts) {
+    let p = scene.verts[i]
+    let moved = v3(p.x, p.y + bob, p.z)
+    let r = rotate_p(moved, yaw, pitch)
+    rot = push(rot, r)
+    proj = push(proj, project_p(r, dist))
+    i = i + 1
+  }
+  let order = reverse(sort_by(scene.faces, fn(f: List<Int>) -> Float {
+    (proj[f[0]].z + proj[f[1]].z + proj[f[2]].z) / 3.0
+  }))
+  let light_x = -0.45
+  let light_y = 0.75
+  let light_z = -0.55
+  var fi = 0
+  while fi < len(order) {
+    let f = order[fi]
+    let a = rot[f[0]]
+    let b = rot[f[1]]
+    let c = rot[f[2]]
+    let n = face_normal(a, b, c)
+    let dot = n.x * light_x + n.y * light_y + n.z * light_z
+    let len_n = sqrt(n.x * n.x + n.y * n.y + n.z * n.z)
+    var intensity = 0.5
+    if len_n > 0.0001 {
+      intensity = 0.38 + 0.62 * abs(dot / len_n)
+    }
+    let vary = 0.82 + to_float((fi * 37) % 36) / 100.0
+    let col = shade_color(scene.color, intensity * vary)
+    let pa = proj[f[0]]
+    let pb = proj[f[1]]
+    let pc = proj[f[2]]
+    if wire {
+      let wc = shade_color(rgb(180, 240, 255), intensity)
+      gui_line(to_int(pa.x), to_int(pa.y), to_int(pb.x), to_int(pb.y), wc)
+      gui_line(to_int(pb.x), to_int(pb.y), to_int(pc.x), to_int(pc.y), wc)
+      gui_line(to_int(pc.x), to_int(pc.y), to_int(pa.x), to_int(pa.y), wc)
+    } else {
+      gui_tri(to_int(pa.x), to_int(pa.y), to_int(pb.x), to_int(pb.y), to_int(pc.x), to_int(pc.y), col)
+    }
+    fi = fi + 1
+  }
+}
+
+fn main() !{io, time} {
+  if gui_open("O3 Spin 3D — software renderer in O3", 800, 600) {
+    let scenes = [cube_scene(), pyramid_scene(), torus_scene()]
+    var scene_idx = 2
+    var yaw = 0.6
+    var pitch = 0.45
+    var dist = 6.5
+    var t = 0.0
+    var wire = false
+    var paused = false
+    var space_prev = false
+    var c_prev = false
+    var prev_mx = 0
+    var prev_my = 0
+    var have_prev = false
+    var frames = 0
+    var last = time.now()
+    var running = true
+    while running {
+      if gui_begin(rgb(8, 10, 24)) {
+        let now = time.now()
+        var dt = to_float(now - last) / 1000.0
+        last = now
+        if dt > 0.05 { dt = 0.05 }
+        if dt < 0.0 { dt = 0.0 }
+        t = t + dt
+        if !paused { yaw = yaw + dt * 0.75 }
+        if gui_key(87) { dist = dist - dt * 3.0 }
+        if gui_key(83) { dist = dist + dt * 3.0 }
+        if dist < 3.5 { dist = 3.5 }
+        if dist > 14.0 { dist = 14.0 }
+        if gui_key(49) { scene_idx = 0 }
+        if gui_key(50) { scene_idx = 1 }
+        if gui_key(51) { scene_idx = 2 }
+        let space_now = gui_key(32)
+        if space_now && !space_prev { paused = !paused }
+        space_prev = space_now
+        let c_now = gui_key(67)
+        if c_now && !c_prev { wire = !wire }
+        c_prev = c_now
+        if gui_key(27) { running = false }
+
+        let mouse = gui_mouse()
+        if mouse[2] == 1 && have_prev {
+          yaw = yaw + to_float(mouse[0] - prev_mx) * 0.008
+          pitch = pitch + to_float(mouse[1] - prev_my) * 0.008
+          if pitch > 1.35 { pitch = 1.35 }
+          if pitch < -1.35 { pitch = -1.35 }
+        }
+        prev_mx = mouse[0]
+        prev_my = mouse[1]
+        have_prev = true
+
+        draw_scene(scenes[scene_idx], yaw, pitch, dist, t, wire)
+        gui_text(16, 14, "O3 SPIN 3D · {scenes[scene_idx].label}", rgb(240, 244, 255), 24)
+        gui_text(560, 14, "frame {frames}", rgb(150, 170, 230), 18)
+        gui_text(16, 560, "drag: orbit · W/S: zoom · 1/2/3: shape · C: wireframe · SPACE: pause · ESC: quit", rgb(150, 170, 230), 17)
+        gui_end()
+        gui_delay(8)
+        frames = frames + 1
+      } else {
+        running = false
+      }
+    }
+    gui_close()
+    true
+  } else {
+    print("GUI unavailable: build with `o3 build` for the native window (the VM/interpreter have no GUI).")
+    false
+  }
+}

@@ -1,0 +1,33 @@
+// Example 11: Result values, the ? operator, and matching Ok and
+// Err. parse_and_double propagates a parse failure to its caller
+// with ? instead of handling it inline.
+
+/// Parse text as an Int and double it, propagating parse errors.
+fn parse_and_double(text: Text) -> Result<Int, Error> {
+  let n = parse_int(text)?
+  Ok(n * 2)
+}
+
+/// Render a parse_and_double result as a label.
+fn label_for(text: Text) -> Text {
+  match parse_and_double(text) {
+    Ok(v) => "value: {v}",
+    Err(_) => "invalid number",
+  }
+}
+
+/// Print successful and failed parses.
+fn main() !{io} {
+  print(label_for("21"))
+  print(label_for("oops"))
+  let fallback = match parse_int("7") {
+    Ok(n) => n,
+    Err(_) => 0,
+  }
+  print(fallback)
+  let missing = match parse_int("oops") {
+    Ok(n) => n,
+    Err(_) => 0,
+  }
+  print(missing)
+}

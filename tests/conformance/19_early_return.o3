@@ -1,0 +1,22 @@
+fn find_first_big(xs: List<Int>) -> Int {
+    for x in xs {
+        if x > 100 {
+            return x
+        }
+    }
+    0
+}
+
+fn score(n: Int) -> Int {
+    if n < 0 {
+        return 0
+    }
+    n * 10
+}
+
+fn main() !{io} {
+    print(find_first_big([1, 5, 200, 300]))
+    print(find_first_big([1, 2]))
+    print(score(0 - 3))
+    print(score(4))
+}

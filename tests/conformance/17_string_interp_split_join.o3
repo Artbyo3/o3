@@ -1,0 +1,13 @@
+fn main() !{io} {
+    let name = "Aria"
+    var hp = 12
+    print("hero ${name} hp ${hp}")
+    hp = hp - 5
+    print("hero ${name} hp ${hp}")
+    let words = split("a,b,c", ",")
+    print(words)
+    print(join(words, "-"))
+    print(len(words))
+    print(split("one two", " ")[1])
+    print("len=${len(words)}")
+}

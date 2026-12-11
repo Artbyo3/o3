@@ -1,0 +1,9 @@
+// Intent: sorcery is not a known effect. Checking must FAIL and name
+// the unknown effect.
+fn spell() !{sorcery} {
+    42
+}
+
+fn main() !{io} {
+    print(spell())
+}

@@ -1,0 +1,22 @@
+fn double_parsed(text: Text) -> Result<Int, Text> {
+    let n = parse_int(text)?
+    Ok(n * 2)
+}
+
+fn main() !{io} {
+    let a = match double_parsed("21") {
+        Ok(v) => v
+        Err(_) => 0
+    }
+    print(a)
+    let b = match double_parsed("nope") {
+        Ok(v) => v
+        Err(_) => 0
+    }
+    print(b)
+    let c = match parse_int("7") {
+        Ok(v) => v
+        Err(_) => 0
+    }
+    print(c + 1)
+}

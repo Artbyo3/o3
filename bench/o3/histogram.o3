@@ -1,0 +1,28 @@
+// histogram: 20M LCG values into 1000 buckets.
+//
+// state = 12345
+// repeat 20000000 times:
+//     state = (state * 1103515245 + 12345) % 2147483648
+//     buckets[state % 1000] += 1
+// checksum = sum(buckets[i] * (i + 1) for i in 0..1000)
+//
+// Same algorithm in bench/python/histogram.py and bench/rust/histogram.rs.
+// Buckets are a List<Int> updated with set_at (immutable update; the native
+// backend mutates in place when the result is assigned back to the same var).
+// Prints a single checksum line.
+fn main() !{io} {
+    var buckets = map(range(1000), fn(i) { 0 })
+    var state = 12345
+    var n = 0
+    while n < 20000000 {
+        state = (state * 1103515245 + 12345) % 2147483648
+        let bucket = state % 1000
+        buckets = set_at(buckets, bucket, buckets[bucket] + 1)
+        n = n + 1
+    }
+    var checksum = 0
+    for i in 0..1000 {
+        checksum = checksum + buckets[i] * (i + 1)
+    }
+    print(checksum)
+}

@@ -1,0 +1,16 @@
+type Character {
+    name: Text
+    health: Int
+}
+
+fn main() !{io} {
+    let text = "{\"name\":\"Aria\",\"health\":10}"
+    let fallback = Character { name: "?", health: 0 }
+    let c = match json.decode<Character>(text) {
+        Ok(v) => v
+        Err(_) => fallback
+    }
+    print(c.name)
+    print(c.health)
+    print(c.health + 5)
+}

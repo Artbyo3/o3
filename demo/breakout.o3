@@ -1,0 +1,229 @@
+/// Neon Breakout — a native GUI game written in O3.
+/// Compiled with `o3 build` it opens a real Win32 window (no terminal,
+/// no HTML): mouse/keyboard paddle, physics, bricks, score, lives,
+/// levels, pause and restart. Rendering goes through the gui_* native
+/// builtins (immediate-mode rects/circles/text, double-buffered).
+///
+///   o3 build demo/breakout.o3 -o demo/breakout.exe
+///   .\demo\breakout.exe
+///
+/// Controls: mouse to move (or ←/→, A/D), SPACE/click to launch,
+/// P pause, R restart after game over, ESC quit.
+
+fn rgb(r: Int, g: Int, b: Int) -> Int { r * 65536 + g * 256 + b }
+
+fn rep(s: Text, n: Int) -> Text {
+  var out = ""
+  var i = 0
+  while i < n {
+    out = out + s
+    i = i + 1
+  }
+  out
+}
+
+fn make_bricks(n: Int) -> List<Bool> {
+  var bs: List<Bool> = []
+  var i = 0
+  while i < n {
+    bs = push(bs, true)
+    i = i + 1
+  }
+  bs
+}
+
+fn any_alive(bs: List<Bool>) -> Bool {
+  var alive = false
+  var i = 0
+  while i < len(bs) {
+    if bs[i] { alive = true }
+    i = i + 1
+  }
+  alive
+}
+
+fn brick_x(i: Int) -> Int { 20 + (i % 8) * 96 }
+
+fn brick_y(i: Int) -> Int { 64 + (i / 8) * 28 }
+
+fn main() !{io, time} {
+  if gui_open("Neon Breakout — an O3 native game", 800, 600) {
+  let bg = rgb(11, 16, 38)
+  let white = rgb(240, 244, 255)
+  let cyan = rgb(41, 200, 246)
+  let palette = [rgb(255, 82, 82), rgb(255, 167, 38), rgb(255, 235, 59), rgb(105, 240, 98), rgb(64, 170, 255)]
+
+  var bricks = make_bricks(40)
+  var score = 0
+  var lives = 3
+  var level = 1
+  var paddle_x = 345.0
+  var ball_x = 400.0
+  var ball_y = 540.0
+  var vx = 0.0
+  var vy = 0.0
+  var serving = true
+  var paused = false
+  var game_over = false
+  var p_prev = false
+  var r_prev = false
+  var space_prev = false
+  var last = time.now()
+  var running = true
+
+  while running {
+    if gui_begin(bg) {
+      let now = time.now()
+      var dt = to_float(now - last) / 1000.0
+      last = now
+      if dt > 0.05 { dt = 0.05 }
+      if dt < 0.0 { dt = 0.0 }
+
+      let p_down = gui_key(80)
+      if p_down && !p_prev { paused = !paused }
+      p_prev = p_down
+      let r_down = gui_key(82)
+      if r_down && !r_prev && game_over {
+        score = 0
+        lives = 3
+        level = 1
+        bricks = make_bricks(40)
+        game_over = false
+        serving = true
+        paused = false
+      }
+      r_prev = r_down
+      if gui_key(27) { running = false }
+
+      if !paused && !game_over {
+        let mouse = gui_mouse()
+        let left = gui_key(37) || gui_key(65)
+        let right = gui_key(39) || gui_key(68)
+        if left {
+          paddle_x = paddle_x - 560.0 * dt
+        } else if right {
+          paddle_x = paddle_x + 560.0 * dt
+        } else {
+          paddle_x = to_float(mouse[0]) - 55.0
+        }
+        if paddle_x < 0.0 { paddle_x = 0.0 }
+        if paddle_x > 690.0 { paddle_x = 690.0 }
+
+        let speed = 360.0 + to_float(level) * 35.0
+        let space_down = gui_key(32)
+        let launch = (space_down && !space_prev) || mouse[2] == 1
+        space_prev = space_down
+
+        if serving {
+          ball_x = paddle_x + 55.0
+          ball_y = 549.0
+          if launch {
+            serving = false
+            vx = speed * 0.5
+            vy = speed * -0.866
+          }
+        } else {
+          ball_x = ball_x + vx * dt
+          ball_y = ball_y + vy * dt
+          let r = 9.0
+          if ball_x - r < 0.0 {
+            ball_x = r
+            vx = abs(vx)
+          }
+          if ball_x + r > 800.0 {
+            ball_x = 800.0 - r
+            vx = 0.0 - abs(vx)
+          }
+          if ball_y - r < 0.0 {
+            ball_y = r
+            vy = abs(vy)
+          }
+          if ball_y - r > 600.0 {
+            lives = lives - 1
+            if lives <= 0 {
+              game_over = true
+            } else {
+              serving = true
+            }
+          }
+          // Paddle bounce (english based on hit position).
+          let paddle_y = 560.0
+          if vy > 0.0 && ball_y + r >= paddle_y && ball_y + r <= paddle_y + 26.0 && ball_x > paddle_x - r && ball_x < paddle_x + 110.0 + r {
+            var rel = (ball_x - (paddle_x + 55.0)) / 55.0
+            if rel < -1.0 { rel = -1.0 }
+            if rel > 1.0 { rel = 1.0 }
+            vx = speed * rel * 0.92
+            vy = 0.0 - sqrt(speed * speed - vx * vx)
+            ball_y = paddle_y - r
+          }
+          // Brick collisions (one brick per frame).
+          var hit = false
+          var i = 0
+          while i < len(bricks) && !hit {
+            if bricks[i] {
+              let bx = to_float(brick_x(i))
+              let by = to_float(brick_y(i))
+              let bw = 88.0
+              let bh = 20.0
+              if ball_x + r > bx && ball_x - r < bx + bw && ball_y + r > by && ball_y - r < by + bh {
+                let overlap_x = min(ball_x + r, bx + bw) - max(ball_x - r, bx)
+                let overlap_y = min(ball_y + r, by + bh) - max(ball_y - r, by)
+                if overlap_x < overlap_y {
+                  if ball_x < bx + bw / 2.0 { vx = 0.0 - abs(vx) } else { vx = abs(vx) }
+                } else {
+                  if ball_y < by + bh / 2.0 { vy = 0.0 - abs(vy) } else { vy = abs(vy) }
+                }
+                bricks = set_at(bricks, i, false)
+                score = score + (5 - (i / 8)) * 10
+                hit = true
+              }
+            }
+            i = i + 1
+          }
+          if hit && !any_alive(bricks) {
+            level = level + 1
+            bricks = make_bricks(40)
+            serving = true
+          }
+        }
+      }
+
+      // ---- draw ----
+      var bi = 0
+      while bi < len(bricks) {
+        if bricks[bi] {
+          gui_rect(brick_x(bi) + 2, brick_y(bi) + 2, 84, 16, palette[bi / 8])
+        }
+        bi = bi + 1
+      }
+      gui_rect(to_int(paddle_x), 560, 110, 14, cyan)
+      gui_rect(to_int(paddle_x), 560, 110, 5, white)
+      gui_circle(to_int(ball_x) - 13, to_int(ball_y) - 13, 13, rgb(70, 80, 140))
+      gui_circle(to_int(ball_x), to_int(ball_y), 9, white)
+      gui_text(16, 14, "SCORE {score}", white, 22)
+      gui_text(352, 14, "LEVEL {level}", rgb(255, 213, 79), 22)
+      gui_text(640, 14, rep("♥", lives), rgb(255, 82, 82), 22)
+      if game_over {
+        gui_text(230, 250, "GAME OVER", rgb(255, 82, 82), 54)
+        gui_text(270, 320, "press R to play again", white, 24)
+        gui_text(300, 356, "final score {score}", rgb(160, 180, 255), 22)
+      } else if paused {
+        gui_text(300, 280, "PAUSED", white, 40)
+        gui_text(290, 330, "press P to resume", rgb(160, 180, 255), 22)
+      } else if serving {
+        if (now / 500) % 2 == 0 {
+          gui_text(210, 330, "click or press SPACE to launch", white, 24)
+        }
+      }
+      gui_end()
+      gui_delay(8)
+    } else {
+      running = false
+    }
+  }
+  gui_close()
+  } else {
+    print("GUI unavailable: build with `o3 build` for the native window (the VM/interpreter have no GUI).")
+    false
+  }
+}

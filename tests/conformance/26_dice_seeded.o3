@@ -1,0 +1,10 @@
+// Deterministic dice. rand.seed(7) sets state = 7 ^ 0x853c49e6748fea9b,
+// then splitmix64 next, % 6, + 1 per die (see src/value.rs).
+// Independent Python splitmix64 computation: raw rand.int(6) = 0, 5, 3,
+// so the three die faces (+1) are 1, 6, 4.
+fn main() !{io, rand} {
+    rand.seed(7)
+    print(1 + rand.int(6))
+    print(1 + rand.int(6))
+    print(1 + rand.int(6))
+}

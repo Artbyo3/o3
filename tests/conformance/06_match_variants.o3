@@ -1,0 +1,27 @@
+type State =
+    Idle
+    | Walking(Int)
+    | Dead
+
+fn describe(s: State) -> Text {
+    match s {
+        Idle => "idle"
+        Walking(speed) => "walking"
+        Dead => "dead"
+    }
+}
+
+fn speed_of(s: State) -> Int {
+    match s {
+        Walking(speed) => speed
+        _ => 0
+    }
+}
+
+fn main() !{io} {
+    print(describe(Idle))
+    print(describe(Walking(4)))
+    print(describe(Dead))
+    print(speed_of(Walking(7)))
+    print(speed_of(Idle))
+}

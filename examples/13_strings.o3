@@ -1,0 +1,21 @@
+// Example 13: string interpolation and the text builtins. Inside a
+// quoted string, braces hold an expression whose value is inserted
+// as text.
+
+/// Print interpolated text and builtin string results.
+fn main() !{io} {
+  let player = "ada"
+  let health = 8
+  print("player {player} hp {health}")
+  print(upper(player))
+  print(lower("LOUD"))
+  print(contains("hello world", "world"))
+  print(starts_with("hello", "he"))
+  print(ends_with("hello", "lo"))
+  print(split("one two three", " "))
+  print(join(["red", "green", "blue"], "-"))
+  print(trim("  padded  "))
+  print(reverse("abc"))
+  print(len("hello"))
+  print(concat("O3 ", "rocks"))
+}

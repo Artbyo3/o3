@@ -1,0 +1,22 @@
+fn main() !{io} {
+    print(sqrt(9.0))
+    print(sqrt(16))
+    print(floor(3.7))
+    print(ceil(3.2))
+    print(round(2.6))
+    print(round(2.4))
+    print(abs(0 - 7))
+    print(abs(0.0 - 2.5))
+    print(to_float(3))
+    print(to_int("42"))
+    print(to_text(3.0))
+    print(min(3, 7))
+    print(max([4, 9, 1]))
+    print(1.5 + 2.25)
+    print(7.0 / 2.0)
+    let pf = match parse_float("2.5") {
+        Ok(v) => v
+        Err(_) => 0.0
+    }
+    print(pf)
+}

@@ -1,0 +1,23 @@
+// Map helpers for O3 maps with Text keys and Int values.
+// Pure helpers only. No effects are declared because none are used.
+
+/// Return the value stored under key, or fallback when key is missing.
+fn get_or(table: Map<Text, Int>, key: Text, fallback: Int) -> Int {
+  match get(table, key) {
+    Some(v) => v,
+    None => fallback,
+  }
+}
+
+/// Return the sum of every value stored in table.
+fn total(table: Map<Text, Int>) -> Int {
+  fold(values(table), 0, fn(acc, v) { acc + v })
+}
+
+/// Return true when key is present in table.
+fn has_key(table: Map<Text, Int>, key: Text) -> Bool {
+  match get(table, key) {
+    Some(_) => true,
+    None => false,
+  }
+}

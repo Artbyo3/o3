@@ -1,0 +1,41 @@
+// party_power: 5M characters (health, state); sum of powers.
+//
+// For i in 0..5000000:
+//   health = ((i * 37) % 101) - 10
+//   state  = Walking(speed = i % 7) if i % 3 == 0 else Idle if i % 3 == 1 else Dead
+//   power += health * 2 + (speed if Walking else 0)   when health > 0
+//
+// Same algorithm in bench/python/party_power.py and bench/rust/party_power.rs.
+// The O3 version accumulates in one pass (records are transient per
+// iteration) instead of materialising a 5M list, which is the O3 idiom
+// for immutable lists. Prints a single checksum line.
+type State =
+    Idle
+    | Walking(Int)
+    | Dead
+
+type Character {
+    health: Int
+    state: State
+}
+
+fn main() !{io} {
+    var power = 0
+    for i in 0..5000000 {
+        let health = ((i * 37) % 101) - 10
+        let state = match i % 3 {
+            0 => Walking(i % 7)
+            1 => Idle
+            _ => Dead
+        }
+        let c = Character { health: health, state: state }
+        if c.health > 0 {
+            let bonus = match c.state {
+                Walking(speed) => speed
+                _ => 0
+            }
+            power = power + c.health * 2 + bonus
+        }
+    }
+    print(power)
+}

@@ -1,0 +1,14 @@
+fn label(hp: Int) -> Text {
+    if hp > 0 { "alive" } else { "down" }
+}
+
+fn main() !{io} {
+    let a = label(5)
+    print(a)
+    print(label(0))
+    var msg = "?"
+    if 3 > 2 { msg = "yes" }
+    print(msg)
+    if 1 > 2 { msg = "no" }
+    print(msg)
+}

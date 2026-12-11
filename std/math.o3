@@ -1,0 +1,67 @@
+// Integer math helpers for O3.
+// Pure helpers only. No effects are declared because none are used.
+
+/// Return n factorial. Values of n below 2 return 1.
+fn factorial(n: Int) -> Int {
+  var result = 1
+  for i in range(2, n + 1) {
+    result = result * i
+  }
+  result
+}
+
+/// Return base raised to the power exp. An exp of 0 or less returns 1,
+/// so callers are expected to pass a non-negative exponent.
+fn pow_int(base: Int, exp: Int) -> Int {
+  var result = 1
+  for i in range(exp) {
+    result = result * base
+  }
+  result
+}
+
+/// Return the greatest common divisor of a and b using absolute values.
+/// The result for gcd(0, 0) is 0.
+fn gcd(a: Int, b: Int) -> Int {
+  var x = abs(a)
+  var y = abs(b)
+  while y != 0 {
+    let remainder = x % y
+    x = y
+    y = remainder
+  }
+  x
+}
+
+/// Return true when n is prime. Values below 2 are not prime.
+fn is_prime(n: Int) -> Bool {
+  if n < 2 {
+    return false
+  }
+  var i = 2
+  while i * i <= n {
+    if n % i == 0 {
+      return false
+    }
+    i = i + 1
+  }
+  true
+}
+
+/// Return the nth Fibonacci number, computed iteratively.
+/// fib(0) is 0, fib(1) is 1, and negative inputs return 0.
+fn fib(n: Int) -> Int {
+  if n <= 0 {
+    return 0
+  }
+  var a = 0
+  var b = 1
+  var i = 0
+  while i < n {
+    let next_value = a + b
+    a = b
+    b = next_value
+    i = i + 1
+  }
+  a
+}

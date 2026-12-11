@@ -1,0 +1,28 @@
+// Example 07: pipelines over records. filter keeps the living
+// characters, map doubles each living health scaled by level, and
+// sum reduces the mapped list to one Int.
+
+/// A party member with a name, current health, and level.
+type Character = { name: Text, health: Int, level: Int }
+
+/// Sum health times level for every living party member.
+fn party_power(party: List<Character>) -> Int {
+  party
+    |> filter(fn(c) { c.health > 0 })
+    |> map(fn(c) { c.health * c.level })
+    |> sum()
+}
+
+/// Print the party power and the names of living members.
+fn main() !{io} {
+  let party = [
+    Character { name: "ana", health: 5, level: 2 },
+    Character { name: "bo", health: 0, level: 9 },
+    Character { name: "cy", health: 3, level: 4 }
+  ]
+  print(party_power(party))
+  let living = party
+    |> filter(fn(c) { c.health > 0 })
+    |> map(fn(c) { c.name })
+  print(living)
+}

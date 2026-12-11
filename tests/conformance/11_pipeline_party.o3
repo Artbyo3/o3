@@ -1,0 +1,10 @@
+fn main() !{io} {
+    let healths = [10, 0, 7, 3, 20, 0 - 5]
+    let alive = filter(healths, fn(hp: Int) -> Bool { hp > 0 })
+    print(alive)
+    let power = healths
+        |> filter(fn(hp: Int) -> Bool { hp > 0 })
+        |> map(fn(hp: Int) -> Int { hp * 2 })
+        |> sum()
+    print(power)
+}

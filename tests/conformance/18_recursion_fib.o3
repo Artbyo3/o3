@@ -1,0 +1,11 @@
+/// Returns the n-th Fibonacci number, with fib(0) = 0 and fib(1) = 1.
+fn fib(n: Int) -> Int {
+    if n < 2 { n } else { fib(n - 1) + fib(n - 2) }
+}
+
+fn main() !{io} {
+    print(fib(10))
+    print(fib(0))
+    print(fib(1))
+    print(fib(15))
+}

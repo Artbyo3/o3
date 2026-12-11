@@ -1,0 +1,11 @@
+// Intent: hero.healt is a typo for the health field. Checking must FAIL
+// and the diagnostic should suggest the intended field.
+type Character {
+    name: Text
+    health: Int
+}
+
+fn main() !{io} {
+    let hero = Character { name: "Aria", health: 10 }
+    print(hero.healt)
+}

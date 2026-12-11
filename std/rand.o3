@@ -1,0 +1,28 @@
+// Random helpers for O3. Drawing random values is the rand effect.
+// Results are deterministic after a call to the builtin rand.seed.
+
+/// Roll one die with the given number of sides.
+/// Returns a value from 1 to sides inclusive. A sides value below 1
+/// returns 1 instead of drawing.
+fn die(sides: Int) -> Int !{rand} {
+  if sides < 1 {
+    1
+  } else {
+    rand.int(sides) + 1
+  }
+}
+
+/// Roll a die n times and return the sum of the rolls.
+/// An n of 0 or less rolls nothing and returns 0.
+fn roll_sum(n: Int, sides: Int) -> Int !{rand} {
+  var total_value = 0
+  for i in range(n) {
+    total_value = total_value + die(sides)
+  }
+  total_value
+}
+
+/// Flip a coin. True means heads and false means tails.
+fn coin_flip() -> Bool !{rand} {
+  rand.int(2) == 0
+}

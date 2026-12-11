@@ -1,0 +1,14 @@
+fn main() !{io} {
+    let a = 10
+    var b = 0
+    b = a + 5
+    print(b)
+    b = b * 2
+    print(b)
+    let c: Int = 7
+    print(c)
+    print(a + b + c)
+    var d: Int = 1
+    d = 2
+    print(d)
+}

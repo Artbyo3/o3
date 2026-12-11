@@ -1,0 +1,18 @@
+// Example 12: lambdas passed to map and fold. A lambda captures
+// surrounding bindings by value, untyped lambdas infer their
+// parameter types from the call site, and typed lambdas can spell
+// those types out.
+
+/// Show captured bindings, a stored lambda, and a typed lambda.
+fn main() !{io} {
+  let bonus = 10
+  let add_bonus = fn(x) { x + bonus }
+  let boosted = map([1, 2, 3], add_bonus)
+  print(boosted)
+  let add = fn(acc: Int, x: Int) -> Int { acc + x }
+  let typed_total = fold([1, 2, 3, 4], 100, add)
+  print(typed_total)
+  var factor = 3
+  let scaled = map([2, 4, 6], fn(x) { x * factor })
+  print(scaled)
+}

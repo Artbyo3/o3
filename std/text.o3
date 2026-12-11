@@ -1,0 +1,47 @@
+// Text helpers for O3 built from the string builtins.
+// Pure helpers only. No effects are declared because none are used.
+
+/// Count the words in s. Words are separated by a single space after
+/// trimming, and empty pieces from repeated spaces are not counted.
+/// An empty or all-space string returns 0.
+fn word_count(s: Text) -> Int {
+  let cleaned = trim(s)
+  if cleaned == "" {
+    0
+  } else {
+    len(filter(split(cleaned, " "), fn(w) { w != "" }))
+  }
+}
+
+/// Count the characters in s.
+fn char_count(s: Text) -> Int {
+  len(s)
+}
+
+/// Return s repeated n times. An n of 0 or less returns the empty text.
+fn repeated(s: Text, n: Int) -> Text {
+  var result = ""
+  for i in range(n) {
+    result = result + s
+  }
+  result
+}
+
+/// Return the length of the longest word in s, where words are separated
+/// by a single space after trimming. Empty input returns 0.
+fn longest_word_len(s: Text) -> Int {
+  let cleaned = trim(s)
+  if cleaned == "" {
+    0
+  } else {
+    var best = 0
+    for w in split(cleaned, " ") {
+      best = if len(w) > best {
+        len(w)
+      } else {
+        best
+      }
+    }
+    best
+  }
+}

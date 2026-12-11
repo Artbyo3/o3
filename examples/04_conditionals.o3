@@ -1,0 +1,32 @@
+// Example 04: if and else as expressions. Each branch is a block
+// whose last line is the branch value, and else if chains pick the
+// first matching branch.
+
+/// Return a letter grade for a score out of 100.
+fn grade(score: Int) -> Text {
+  if score >= 90 {
+    "A"
+  } else if score >= 80 {
+    "B"
+  } else if score >= 60 {
+    "C"
+  } else {
+    "retry"
+  }
+}
+
+/// Print grades and a status chosen with an if expression.
+fn main() !{io} {
+  print(grade(95))
+  print(grade(85))
+  print(grade(70))
+  print(grade(40))
+  let health = 0
+  let status = if health > 0 {
+    "standing"
+  } else {
+    "down"
+  }
+  print(status)
+  print(health > 0)
+}

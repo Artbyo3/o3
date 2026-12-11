@@ -1,0 +1,6 @@
+// Intent: x is annotated Int but bound to a Text literal. Checking must
+// FAIL with a type mismatch mentioning Int.
+fn main() !{io} {
+    let x: Int = "hi"
+    print(x)
+}

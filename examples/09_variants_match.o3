@@ -1,0 +1,36 @@
+// Example 09: variant types and match expressions. tick moves a
+// state forward, and describe renders each variant including the
+// Walking payload bound by the pattern.
+
+/// Movement state. Walking carries a speed.
+type State = | Idle | Walking(speed: Int) | Down
+
+/// Advance one step. Idle starts walking and Walking returns to Idle.
+fn tick(state: State) -> State {
+  match state {
+    Idle => Walking(3),
+    Walking(_) => Idle,
+    Down => Down,
+  }
+}
+
+/// Describe a state as text.
+fn describe(state: State) -> Text {
+  match state {
+    Idle => "idle",
+    Walking(speed) => "walking at speed {speed}",
+    Down => "down",
+  }
+}
+
+/// Walk through a few state transitions.
+fn main() !{io} {
+  var state = Idle
+  print(describe(state))
+  state = tick(state)
+  print(describe(state))
+  state = tick(state)
+  print(describe(state))
+  state = tick(Down)
+  print(describe(state))
+}

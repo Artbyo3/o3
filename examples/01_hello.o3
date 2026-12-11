@@ -1,0 +1,10 @@
+// Example 01: print a greeting. The io effect is declared because
+// printing writes to the terminal.
+
+/// Print a short greeting.
+fn main() !{io} {
+  let name = "O3"
+  print("Hello from {name}")
+  print("Short programs")
+  print("Typed and pure by default")
+}

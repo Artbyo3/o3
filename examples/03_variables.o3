@@ -1,0 +1,26 @@
+// Example 03: let, var, blocks as expressions, and shadowing.
+// let bindings cannot be reassigned. var bindings can. A block is an
+// expression whose last line is its value, and an inner let shadows
+// an outer name only inside that block.
+
+/// Show immutable and mutable bindings, a block value, and shadowing.
+fn main() !{io} {
+  let name = "ada"
+  var health = 10
+  health = health + 5
+  print(name)
+  print(health)
+  let x = 1
+  let y = {
+    let x = 10
+    x + 1
+  }
+  print(x)
+  print(y)
+  let doubled = health * 2
+  print(doubled)
+  var counter = 0
+  counter = counter + 1
+  counter = counter + 1
+  print(counter)
+}

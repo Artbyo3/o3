@@ -1,0 +1,17 @@
+// Example 14: map literals, get, insert, keys, values, and a fold
+// total. insert returns a new map, so the result is assigned back
+// to the var. Entries print in insertion order.
+
+/// Build a score table and total its values.
+fn main() !{io} {
+  var scores = {"ana": 10, "bo": 7}
+  print(get(scores, "ana"))
+  scores = insert(scores, "cy", 12)
+  scores = insert(scores, "ana", 11)
+  print(scores)
+  print(keys(scores))
+  print(values(scores))
+  let total_score = fold(values(scores), 0, fn(acc, v) { acc + v })
+  print(total_score)
+  print(len(scores))
+}

@@ -1,0 +1,29 @@
+// Example 10: Option values from get, first, and list indexing.
+// Missing results are None and are handled by matching both cases.
+
+/// Describe the first value in xs, or report that there is none.
+fn describe_first(xs: List<Int>) -> Text {
+  match first(xs) {
+    Some(n) => "first: {n}",
+    None => "none",
+  }
+}
+
+/// Look up map entries and list ends with Option results.
+fn main() !{io} {
+  let scores = {"ana": 10, "bo": 7}
+  let ana = match get(scores, "ana") {
+    Some(score) => "ana: {score}",
+    None => "ana: missing",
+  }
+  print(ana)
+  let cy = match get(scores, "cy") {
+    Some(score) => "cy: {score}",
+    None => "cy: missing",
+  }
+  print(cy)
+  print(describe_first([4, 5, 6]))
+  print(describe_first([]))
+  print(last([4, 5, 6]))
+  print(get([10, 20], 1))
+}

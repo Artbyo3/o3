@@ -1,0 +1,21 @@
+fn unwrap_or_zero(o: Option<Int>) -> Int {
+    match o {
+        Some(v) => v
+        None => 0
+    }
+}
+
+fn main() !{io} {
+    let xs = [5, 6, 7]
+    print(unwrap_or_zero(first(xs)))
+    print(unwrap_or_zero(last(xs)))
+    print(unwrap_or_zero(get(xs, 9)))
+    print(unwrap_or_zero(get(xs, 1)))
+    let none_left = filter(xs, fn(x: Int) -> Bool { x > 100 })
+    print(unwrap_or_zero(first(none_left)))
+    let word = match first(split("a,b,c", ",")) {
+        Some(w) => w
+        None => ""
+    }
+    print(word)
+}

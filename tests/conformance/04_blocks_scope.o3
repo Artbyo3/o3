@@ -1,0 +1,13 @@
+fn main() !{io} {
+    let x = 1
+    let x = x + 10
+    print(x)
+    {
+        let x = 2
+        print(x)
+        var y = 10
+        y = y + x
+        print(y)
+    }
+    print(x)
+}

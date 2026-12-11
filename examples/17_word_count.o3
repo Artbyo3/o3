@@ -1,0 +1,44 @@
+// Example 17: text processing. Split a sentence into words, map
+// each word to its length, count word frequencies in a map, and
+// find the most common word by folding over the map keys in
+// insertion order. Ties keep the earliest word because the update
+// only happens on a strictly greater count.
+
+/// Count word lengths and frequencies, then print the results.
+fn main() !{io} {
+  let sentence = "the cat sat on the mat the cat"
+  let words = split(sentence, " ")
+  print(len(words))
+  let lengths = map(words, fn(w) { len(w) })
+  print(lengths)
+  var counts = {words[0]: 0}
+  for w in words {
+    let current = match get(counts, w) {
+      Some(n) => n,
+      None => 0,
+    }
+    counts = insert(counts, w, current + 1)
+  }
+  print(counts)
+  var best_word = ""
+  var best_count = 0
+  for key in keys(counts) {
+    let n = match get(counts, key) {
+      Some(v) => v,
+      None => 0,
+    }
+    let better = n > best_count
+    best_word = if better {
+      key
+    } else {
+      best_word
+    }
+    best_count = if better {
+      n
+    } else {
+      best_count
+    }
+  }
+  print(best_word)
+  print(best_count)
+}

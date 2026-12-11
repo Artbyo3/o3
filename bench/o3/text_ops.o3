@@ -1,0 +1,33 @@
+// text_ops: upper/trim/contains/len over ALL corpus tokens.
+//
+// tokens = whitespace-split of bench/text_corpus.txt (all tokens, no take-N:
+// O3's eager split does the same total work as the lazy iterators in
+// Rust/Python only when every token is processed).
+// for each token w:
+//     u = upper(trim(w))
+//     total += len(u) * 2 if contains(u, "E") else len(u)
+//
+// Same algorithm in bench/python/text_ops.py and bench/rust/text_ops.rs.
+// The corpus is a single line of single-space-separated words, so
+// split(" ") + trim tokenises identically in all three implementations.
+// Run from the repository root. Prints a single checksum line.
+fn main() !{io} {
+    let text = match fs.read_text("bench/text_corpus.txt") {
+        Ok(s) => s
+        Err(_) => ""
+    }
+    let tokens = split(text, " ")
+    var total = 0
+    for raw in tokens {
+        let w = trim(raw)
+        if !is_empty(w) {
+            let u = upper(w)
+            if contains(u, "E") {
+                total = total + len(u) * 2
+            } else {
+                total = total + len(u)
+            }
+        }
+    }
+    print(total)
+}

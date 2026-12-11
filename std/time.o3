@@ -1,0 +1,12 @@
+// Time helpers for O3. Reading the clock is the time effect.
+
+/// Return the current time in milliseconds.
+fn now_ms() -> Int !{time} {
+  time.now()
+}
+
+/// Return how many milliseconds have elapsed since t0, where t0 came
+/// from now_ms or from the builtin time.now.
+fn elapsed_since(t0: Int) -> Int !{time} {
+  time.now() - t0
+}
